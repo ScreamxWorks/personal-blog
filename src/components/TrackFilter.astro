@@ -1,0 +1,124 @@
+---
+export const BLOG_TRACKS = [
+  'Building & AI',
+  'Homelab',
+  'Systems & Focus',
+  'Life & Sport',
+] as const;
+
+interface Props {
+  counts: Record<string, number>;
+  total: number;
+}
+
+const { counts, total } = Astro.props;
+---
+
+<div class="track-pills" role="group" aria-label="Filter posts by track">
+  <button
+    class="track-pill is-active"
+    data-track-filter="all"
+    aria-pressed="true"
+    type="button"
+  >
+    All <span class="pill-count">{total}</span>
+  </button>
+
+  {
+    BLOG_TRACKS.map((track) => (
+      <button
+        class="track-pill"
+        data-track-filter={track}
+        aria-pressed="false"
+        type="button"
+      >
+        {track} <span class="pill-count">{counts[track] ?? 0}</span>
+      </button>
+    ))
+  }
+</div>
+
+<p class="empty-track-msg" id="empty-track-msg" hidden>
+  No posts published in this track yet — publishing when a real thought lands, no filler.
+</p>
+
+<script>
+  const pills = document.querySelectorAll<HTMLButtonElement>('[data-track-filter]');
+  const items = document.querySelectorAll<HTMLElement>('[data-post-track]');
+  const emptyMsg = document.getElementById('empty-track-msg');
+
+  pills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      const target = pill.dataset.trackFilter || 'all';
+      pills.forEach((p) => {
+        const active = p === pill;
+        p.classList.toggle('is-active', active);
+        p.setAttribute('aria-pressed', String(active));
+      });
+
+      let visible = 0;
+      items.forEach((item) => {
+        const show = target === 'all' || item.dataset.postTrack === target;
+        item.hidden = !show;
+        if (show) visible += 1;
+      });
+
+      if (emptyMsg) {
+        emptyMsg.hidden = visible > 0;
+      }
+    });
+  });
+</script>
+
+<style>
+  .track-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+
+  .track-pill {
+    appearance: none;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-size: 0.88rem;
+    font-weight: 500;
+    padding: 5px 13px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .track-pill:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  .track-pill.is-active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  .pill-count {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    opacity: 0.8;
+  }
+
+  .empty-track-msg {
+    margin: 18px 0 0;
+    padding: 18px 20px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    font-size: 0.94rem;
+  }
+</style>

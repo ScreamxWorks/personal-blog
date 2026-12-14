@@ -1,0 +1,23 @@
+{
+  "currentlyPlaying": [
+    "Factorio: Space Age — building over-engineered factories when I should probably be refactoring",
+    "Helldivers 2 — co-op chaos with mates",
+    "Occasional competitive shooters & strategy runs"
+  ],
+  "allTimeFavourites": [
+    "Subnautica",
+    "Hollow Knight",
+    "RimWorld",
+    "Halo 3 LAN nights"
+  ],
+  "rigAndServers": [
+    {
+      "label": "Desktop",
+      "value": "Custom gaming & dev workstation (update with your exact specs in src/data/gaming.json)"
+    },
+    {
+      "label": "Homelab Game Servers",
+      "value": "Containerised dedicated servers spun up on demand on the Proxmox node for weekend co-op sessions"
+    }
+  ]
+}

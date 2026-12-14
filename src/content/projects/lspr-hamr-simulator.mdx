@@ -1,0 +1,31 @@
+---
+title: "LSPR & HAMR Plasmonics Simulator"
+summary: "Interactive chemistry & physics visualisation of Localized Surface Plasmon Resonance (why nanoscale gold looks ruby red) and how HAMR hard-drive heads use plasmonic heating to write 30+ TB disks."
+category: "lab"
+status: "live"
+stack: ["HTML5 Canvas", "JavaScript", "Chemistry / Plasmonics"]
+demoUrl: "/experiments/lspr-hamr-sim.html"
+featured: true
+order: 2
+---
+
+## Why build this?
+
+One of my favourite topics from studying chemistry is **Localized Surface Plasmon Resonance (LSPR)**—the surprising reason tiny gold nanoparticles suspended in water or stained glass look **ruby red** instead of metallic yellow.
+
+When a metal particle is smaller than a wavelength of light, its free conduction electrons slosh back and forth together like water in a tiny bowl. That collective oscillation absorbs one very specific colour of light (green for 20 nm gold in water), letting the complementary colour (red) pass straight through.
+
+Even cooler: that exact nanoscale optical effect is what powers modern **HAMR (Heat-Assisted Magnetic Recording)** hard drives. A nanoscale gold antenna focuses laser energy into a ~30 nm hot spot—far smaller than ordinary lenses allow—briefly heating super-stiff magnetic grains above their Curie temperature so the write pole can flip each bit cleanly.
+
+## What you can explore in the simulator
+
+1. **LSPR Nanoparticle Lab (Tab 1):**
+   * Switch between **Gold (Au)** and **Silver (Ag)** nanoparticles and adjust **diameter**, **aspect ratio** (sphere → nanorod), and **surrounding refractive index**.
+   * Watch the live **extinction spectrum** shift (and split into transverse + longitudinal peaks for nanorods) alongside a real-time spectral-transmission **cuvette colour**.
+2. **HAMR Hard Drive Write Head (Tab 2):**
+   * Adjust **laser power** into the gold Near-Field Transducer (NFT) and watch the spinning FePt platter pass underneath.
+   * Compare **too cold** (magnetic grains stay too stiff to flip), **optimal window** (clean bit writing above 450°C), and **thermal bleed** (excess heat erasing neighbouring tracks).
+
+<div class="callout">
+  <strong>Educational disclaimer:</strong> This interactive lab uses simplified Drude/Mie plasmonic and thermal-magnetic approximations for intuition and learning. It is <em>not</em> a quantitative optical or recording-head design tool.
+</div>

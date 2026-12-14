@@ -1,0 +1,183 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SpotMap, { type Spot } from '../components/SpotMap.astro';
+import spotsData from '../data/spots.json';
+import sportTimeline from '../data/sport-timeline.json';
+import gamingData from '../data/gaming.json';
+
+const spots = spotsData as Spot[];
+---
+
+<BaseLayout
+  title="Off the Clock"
+  description="Surf, snow, and wake spots across WA and NZ, competitive sport highlights, and the gaming shelf."
+>
+  <header>
+    <p class="eyebrow">Outside the terminal</p>
+    <h1 class="page-title">Off the Clock</h1>
+    <p class="page-lead">
+      When I'm away from the keyboard: chasing WA Indian Ocean swell, heading back to New Zealand
+      for snow or flat-water glass, ice hockey history, and late-night co-op sessions.
+    </p>
+  </header>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">Surf, Snow &amp; Wake Map — WA &amp; NZ</h2>
+      <span class="post-date">Click any marker or spot chip to inspect</span>
+    </div>
+
+    <SpotMap spots={spots} />
+  </section>
+
+  <section class="section">
+    <div class="grid-2">
+      <div class="panel-box">
+        <h2>Sport Highlights</h2>
+        <ul class="timeline-list">
+          {
+            sportTimeline.map((item) => (
+              <li>
+                <div class="timeline-head">
+                  <strong>{item.title}</strong>
+                  <span class="period">{item.period}</span>
+                </div>
+                <p>{item.detail}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="panel-box">
+        <h2>Gaming Shelf &amp; Servers</h2>
+
+        <div class="gaming-block">
+          <h3>Currently Playing</h3>
+          <ul class="plain-list">
+            {gamingData.currentlyPlaying.map((g) => <li>{g}</li>)}
+          </ul>
+        </div>
+
+        <div class="gaming-block">
+          <h3>All-Time Favourites</h3>
+          <div class="tag-row">
+            {gamingData.allTimeFavourites.map((fav) => <span class="tag">{fav}</span>)}
+          </div>
+        </div>
+
+        <div class="gaming-block">
+          <h3>Rig &amp; Homelab</h3>
+          <dl class="kv-list">
+            {
+              gamingData.rigAndServers.map((row) => (
+                <>
+                  <dt>{row.label}</dt>
+                  <dd>{row.value}</dd>
+                </>
+              ))
+            }
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .timeline-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .timeline-list li {
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .timeline-list li:first-child {
+    border-top: none;
+    padding-top: 2px;
+  }
+
+  .timeline-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+
+  .timeline-head strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .period {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--text-faint);
+  }
+
+  .timeline-list p {
+    margin: 0;
+    font-size: 0.93rem;
+    color: var(--text-muted);
+    line-height: 1.56;
+  }
+
+  .gaming-block {
+    padding-top: 12px;
+    margin-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .gaming-block:first-of-type {
+    border-top: none;
+    padding-top: 0;
+    margin-top: 0;
+  }
+
+  .gaming-block h3 {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-faint);
+    font-weight: 500;
+  }
+
+  .plain-list {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.94rem;
+    color: var(--text-muted);
+  }
+
+  .plain-list li {
+    margin-bottom: 5px;
+  }
+
+  .kv-list {
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 14px;
+    font-size: 0.92rem;
+  }
+
+  .kv-list dt {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-faint);
+    padding-top: 2px;
+  }
+
+  .kv-list dd {
+    margin: 0;
+    color: var(--text-muted);
+  }
+</style>

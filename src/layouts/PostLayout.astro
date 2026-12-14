@@ -1,0 +1,187 @@
+---
+import type { MarkdownHeading } from 'astro';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  pubDate: Date;
+  updatedDate?: Date;
+  track: string;
+  tags: string[];
+  readTimeMinutes: number;
+  headings: MarkdownHeading[];
+}
+
+const {
+  title,
+  description,
+  pubDate,
+  updatedDate,
+  track,
+  tags,
+  readTimeMinutes,
+  headings,
+} = Astro.props;
+
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+
+function formatDate(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+---
+
+<BaseLayout title={title} description={description}>
+  <article class="prose-wrap">
+    <a class="back-link" href="/blog">← All writing</a>
+
+    <header class="article-header">
+      <div class="article-meta">
+        <span class="track-badge">{track}</span>
+        <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
+        <span aria-hidden="true">·</span>
+        <span>{readTimeMinutes} min read</span>
+        {
+          updatedDate && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>Updated {formatDate(updatedDate)}</span>
+            </>
+          )
+        }
+      </div>
+
+      <h1 class="page-title">{title}</h1>
+      <p class="article-subtitle">{description}</p>
+    </header>
+
+    {
+      tocHeadings.length >= 2 && (
+        <nav class="article-toc" aria-label="Table of contents">
+          <strong>On this page</strong>
+          <ol>
+            {tocHeadings.map((h) => (
+              <li class:list={{ 'toc-sub': h.depth === 3 }}>
+                <a href={`#${h.slug}`}>{h.text}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )
+    }
+
+    <div class="prose">
+      <slot />
+    </div>
+
+    {
+      tags.length > 0 && (
+        <footer class="article-footer">
+          <div class="tag-row">
+            {tags.map((tag) => (
+              <span class="tag">#{tag}</span>
+            ))}
+          </div>
+          <a class="back-link" href="/blog">← Back to all writing</a>
+        </footer>
+      )
+    }
+  </article>
+</BaseLayout>
+
+<style>
+  .back-link {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-decoration: none;
+    margin-bottom: 22px;
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+  }
+
+  .article-header {
+    margin-bottom: 28px;
+  }
+
+  .article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-faint);
+    margin-bottom: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .article-subtitle {
+    margin: 0;
+    font-size: 1.1em;
+    color: var(--text-muted);
+    line-height: 1.56;
+  }
+
+  .article-toc {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px 20px;
+    margin-bottom: 34px;
+    font-size: 0.92rem;
+  }
+
+  .article-toc strong {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-faint);
+    margin-bottom: 8px;
+  }
+
+  .article-toc ol {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--text-muted);
+  }
+
+  .article-toc li {
+    margin: 5px 0;
+  }
+
+  .article-toc li.toc-sub {
+    margin-left: 14px;
+    list-style-type: disc;
+  }
+
+  .article-toc a {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+
+  .article-toc a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  .article-footer {
+    margin-top: 44px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .article-footer .back-link {
+    margin-bottom: 0;
+  }
+</style>

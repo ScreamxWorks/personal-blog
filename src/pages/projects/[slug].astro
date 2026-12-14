@@ -1,0 +1,125 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects');
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+
+const statusLabel = {
+  live: 'Live',
+  'in-progress': 'In Progress',
+  planned: 'Planned',
+}[project.data.status];
+---
+
+<BaseLayout title={project.data.title} description={project.data.summary}>
+  <article class="prose-wrap">
+    <a class="back-link" href="/projects">← All projects</a>
+
+    <header class="project-header">
+      <div class="meta-bar">
+        <span class="kind">{project.data.category}</span>
+        <span aria-hidden="true">·</span>
+        <span>{statusLabel}</span>
+      </div>
+
+      <h1 class="page-title">{project.data.title}</h1>
+      <p class="project-summary">{project.data.summary}</p>
+
+      <div class="tag-row" style="margin-top: 16px;">
+        {project.data.stack.map((tech) => <span class="tag">{tech}</span>)}
+      </div>
+
+      {
+        (project.data.demoUrl || project.data.repoUrl) && (
+          <div class="action-bar">
+            {project.data.demoUrl && (
+              <a
+                class="btn btn-primary"
+                href={project.data.demoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open Interactive Demo ↗
+              </a>
+            )}
+            {project.data.repoUrl && (
+              <a
+                class="btn"
+                href={project.data.repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                View Source on GitHub ↗
+              </a>
+            )}
+          </div>
+        )
+      }
+    </header>
+
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .back-link {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    text-decoration: none;
+    margin-bottom: 22px;
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+  }
+
+  .project-header {
+    padding-bottom: 28px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .meta-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 12px;
+  }
+
+  .kind {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .project-summary {
+    margin: 0;
+    font-size: 1.08em;
+    color: var(--text-muted);
+    line-height: 1.58;
+  }
+
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+  }
+</style>

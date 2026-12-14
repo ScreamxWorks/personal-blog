@@ -1,0 +1,18 @@
+---
+title: "Friends & Family Local AI Portal + Home Hub"
+summary: "A warm, jargon-free chat interface for a self-hosted llama.cpp server paired with a private Cloudflare-Access-gated hub for Jellyfin and Seerr."
+category: "flagship"
+status: "planned"
+stack: ["Python / TypeScript", "llama.cpp API", "Cloudflare Access", "Docker"]
+featured: false
+order: 5
+---
+
+## Problem Statement
+
+Most self-hosted LLM interfaces are built for power users—packed with system prompts, quantization labels, and sampling sliders that immediately intimidate non-technical friends and family.
+
+Planned for **Phase 2**, this project pairs two clean ideas behind a private Cloudflare Access gate (`hub.ninjatv.stream`):
+
+* **Approachable `llama.cpp` chat portal:** Talks directly to the Proxmox `llama.cpp` OpenAI-compatible API with helpful starter tasks (*"Summarize this"*, *"Draft an email"*, *"Explain simply"*), zero intimidating hyperparameters, and an honest single-GPU queue/busy indicator.
+* **Private Friends & Family Hub:** One tidy starting page linking **Jellyfin**, **Seerr** (media requests), the **Local AI Portal**, and simple TV/phone onboarding guides—strictly separated from the public website.

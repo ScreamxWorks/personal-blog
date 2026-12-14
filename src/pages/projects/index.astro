@@ -1,0 +1,70 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+
+const allProjects = (await getCollection('projects')).sort(
+  (a, b) => a.data.order - b.data.order
+);
+
+const flagship = allProjects.filter((p) => p.data.category === 'flagship');
+const experimentsAndLabs = allProjects.filter((p) => p.data.category !== 'flagship');
+---
+
+<BaseLayout
+  title="Projects"
+  description="Open-source flagship apps, homelab tools, and standalone browser experiments."
+>
+  <header>
+    <p class="eyebrow">Workshop index</p>
+    <h1 class="page-title">Projects &amp; Interactive Experiments</h1>
+    <p class="page-lead">
+      Every major project lives in its own MIT-licensed repository. Standalone browser experiments
+      run completely self-contained with zero login and zero tracking.
+    </p>
+  </header>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">Flagship Apps &amp; Tools</h2>
+    </div>
+
+    <div class="grid-2">
+      {
+        flagship.map((project) => (
+          <ProjectCard
+            slug={project.id}
+            title={project.data.title}
+            summary={project.data.summary}
+            category={project.data.category}
+            status={project.data.status}
+            stack={project.data.stack}
+            demoUrl={project.data.demoUrl}
+          />
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">Interactive Science &amp; Systems Labs</h2>
+    </div>
+
+    <div class="grid-2">
+      {
+        experimentsAndLabs.map((project) => (
+          <ProjectCard
+            slug={project.id}
+            title={project.data.title}
+            summary={project.data.summary}
+            category={project.data.category}
+            status={project.data.status}
+            stack={project.data.stack}
+            demoUrl={project.data.demoUrl}
+          />
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LSPR &amp; HAMR Plasmonics Simulator</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #131a22;
+    --panel2: #0f151c;
+    --line: #253140;
+    --txt: #d2dde8;
+    --dim: #7b8da1;
+    --accent: #f59e0b;
+    --cyan: #38bdf8;
+    --green: #34d399;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--txt);
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 13px 22px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--panel2);
+  }
+  .hdr-title {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 {
+    font-size: 14.5px;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  header span.sub {
+    font-size: 11px;
+    color: var(--dim);
+  }
+  .mode-tabs {
+    display: flex;
+    gap: 6px;
+  }
+  .mode-btn {
+    appearance: none;
+    background: var(--panel);
+    color: var(--dim);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+  }
+  .mode-btn:hover { color: var(--txt); border-color: #3d4f66; }
+  .mode-btn.active {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .wrap {
+    display: flex;
+    flex: 1;
+    gap: 14px;
+    padding: 14px;
+    align-items: flex-start;
+  }
+  .stage-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .canvas-panel {
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 6px;
+  }
+  .explain-box {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #c6d3e1;
+  }
+  .explain-box strong { color: #f3f7fb; }
+  .side {
+    width: 330px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .card h2 {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+  .ctl { margin-bottom: 14px; }
+  .ctl:last-child { margin-bottom: 0; }
+  .ctl label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    margin-bottom: 6px;
+  }
+  .ctl label b { color: var(--accent); font-weight: 600; }
+  input[type="range"] {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: #1e2a38;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #0b0f14;
+    cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #0b0f14;
+    cursor: pointer;
+  }
+  .seg-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .seg-row.three { grid-template-columns: repeat(3, 1fr); }
+  .seg-btn {
+    appearance: none;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    color: var(--dim);
+    border-radius: 6px;
+    padding: 7px 8px;
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .seg-btn:hover { color: var(--txt); border-color: #3d4f66; }
+  .seg-btn.active {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: var(--cyan);
+    color: var(--cyan);
+    font-weight: 600;
+  }
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .preset-btn {
+    appearance: none;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    color: var(--dim);
+    border-radius: 5px;
+    padding: 4px 8px;
+    font: inherit;
+    font-size: 10.5px;
+    cursor: pointer;
+  }
+  .preset-btn:hover { color: var(--txt); border-color: var(--accent); }
+  .readouts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ro {
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .ro .k {
+    font-size: 9px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 3px;
+  }
+  .ro .v {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .status-pill {
+    margin-top: 10px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    font-size: 11px;
+    line-height: 1.45;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+  }
+  .hidden { display: none !important; }
+  footer {
+    padding: 8px 22px;
+    border-top: 1px solid var(--line);
+    background: var(--panel2);
+    font-size: 11px;
+    color: var(--dim);
+    text-align: center;
+  }
+  @media (max-width: 920px) {
+    .wrap { flex-direction: column; }
+    .side { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-title">
+    <h1>LSPR &amp; HAMR Plasmonics Simulator</h1>
+    <span class="sub">Nanoparticle Optics &rarr; Hard-Drive Near-Field Recording</span>
+  </div>
+  <div class="mode-tabs" role="tablist" aria-label="Simulation Mode">
+    <button class="mode-btn active" id="tab-lspr" type="button" role="tab" aria-selected="true">
+      1. LSPR Nanoparticle Lab
+    </button>
+    <button class="mode-btn" id="tab-hamr" type="button" role="tab" aria-selected="false">
+      2. HAMR Hard Drive Head
+    </button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="stage-col">
+    <div class="canvas-panel">
+      <canvas id="cv" width="900" height="520"></canvas>
+    </div>
+    <div class="explain-box" id="explainBox"></div>
+  </div>
+
+  <!-- SIDEBAR: MODE 1 (LSPR) -->
+  <div class="side" id="panel-lspr">
+    <div class="card">
+      <h2>Nanoparticle Material</h2>
+      <div class="seg-row">
+        <button class="seg-btn active" id="btn-au" type="button">Gold (Au)</button>
+        <button class="seg-btn" id="btn-ag" type="button">Silver (Ag)</button>
+      </div>
+
+      <div class="ctl">
+        <label>Particle diameter <b><span id="diaVal">24</span> nm</b></label>
+        <input type="range" id="dia" min="10" max="120" step="2" value="24" />
+      </div>
+
+      <div class="ctl">
+        <label>Aspect ratio (sphere &rarr; rod) <b><span id="arVal">1.00</span>&times;</b></label>
+        <input type="range" id="ar" min="1.0" max="3.4" step="0.05" value="1.0" />
+      </div>
+
+      <div class="ctl">
+        <label>Medium refractive index n <b><span id="riVal">1.33</span></b></label>
+        <input type="range" id="ri" min="1.00" max="1.75" step="0.01" value="1.33" />
+        <div class="preset-row">
+          <button class="preset-btn" data-ri="1.00" type="button">Air (1.00)</button>
+          <button class="preset-btn" data-ri="1.33" type="button">Water (1.33)</button>
+          <button class="preset-btn" data-ri="1.50" type="button">Glass (1.50)</button>
+          <button class="preset-btn" data-ri="1.75" type="button">Oxide (1.75)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Optical Readouts</h2>
+      <div class="readouts">
+        <div class="ro"><div class="k">Primary &lambda; LSPR</div><div class="v" id="roPeak1">522 nm</div></div>
+        <div class="ro"><div class="k">Longitudinal &lambda;</div><div class="v" id="roPeak2">—</div></div>
+        <div class="ro"><div class="k">Absorbed Band</div><div class="v" id="roAbs">Green</div></div>
+        <div class="ro"><div class="k">Vial Colour</div><div class="v" id="roColor">Ruby Red</div></div>
+      </div>
+      <div class="preset-row" style="margin-top:12px;">
+        <button class="preset-btn" id="preset-stained" type="button">Medieval Ruby Glass</button>
+        <button class="preset-btn" id="preset-rod" type="button">NIR Gold Nanorod</button>
+        <button class="preset-btn" id="preset-ag" type="button">Yellow Silver Sol</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR: MODE 2 (HAMR) -->
+  <div class="side hidden" id="panel-hamr">
+    <div class="card">
+      <h2>HAMR Write-Head Controls</h2>
+      <div class="ctl">
+        <label>Laser power (into gold NFT) <b><span id="laserVal">54</span> mW</b></label>
+        <input type="range" id="laser" min="0" max="100" step="1" value="54" />
+      </div>
+
+      <div class="ctl">
+        <label>Platter linear speed <b><span id="speedVal">1.0</span>&times;</b></label>
+        <input type="range" id="speed" min="0.4" max="2.0" step="0.1" value="1.0" />
+      </div>
+
+      <div class="ctl">
+        <label>Magnetic write pole signal <b><span id="writeModeVal">Auto</span></b></label>
+        <div class="seg-row three">
+          <button class="seg-btn active" data-wmode="auto" type="button">Auto</button>
+          <button class="seg-btn" data-wmode="up" type="button">Bit 1 (&uarr;)</button>
+          <button class="seg-btn" data-wmode="down" type="button">Bit 0 (&darr;)</button>
+        </div>
+      </div>
+
+      <div class="preset-row">
+        <button class="preset-btn" id="hamr-cold" type="button">Too Cold (20 mW)</button>
+        <button class="preset-btn" id="hamr-opt" type="button">Optimal (54 mW)</button>
+        <button class="preset-btn" id="hamr-hot" type="button">Thermal Bleed (90 mW)</button>
+        <button class="preset-btn" id="hamr-pause" type="button">Pause</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Recording Telemetry</h2>
+      <div class="readouts">
+        <div class="ro"><div class="k">Spot Peak Temp</div><div class="v" id="roTemp">510 &deg;C</div></div>
+        <div class="ro"><div class="k">FePt Curie T<sub>c</sub></div><div class="v" style="color:var(--cyan)">450 &deg;C</div></div>
+        <div class="ro"><div class="k">Spot Diameter</div><div class="v" id="roSpot">32 nm</div></div>
+        <div class="ro"><div class="k">Write Integrity</div><div class="v" id="roStatus">CLEAN</div></div>
+      </div>
+      <div class="status-pill" id="hamrStatusNote"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Educational visualisation only — simplified Drude/Mie plasmonic and thermal-magnetic model, not a quantitative optical or recording-head design tool.
+</footer>
+
+<script>
+(() => {
+  'use strict';
+
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  const $ = (id) => document.getElementById(id);
+
+  // =========================================================================
+  // SHARED STATE
+  // =========================================================================
+  let mode = 'lspr'; // 'lspr' | 'hamr'
+
+  const LSPR = {
+    metal: 'Au', // 'Au' | 'Ag'
+    dia: 24,
+    ar: 1.0,
+    ri: 1.33,
+  };
+
+  const HAMR = {
+    laser: 54,
+    speed: 1.0,
+    writeMode: 'auto', // 'auto' | 'up' | 'down'
+    paused: false,
+    scrollPx: 0,
+    bitClock: 0,
+    currentPole: 1, // +1 (up) or -1 (down)
+  };
+
+  // Pre-seed 3 tracks of magnetic grains on the FePt platter
+  // Track 0 = upper neighbour, Track 1 = active target track, Track 2 = lower neighbour
+  const CELL_W = 14;
+  const NUM_CELLS = 74;
+  const tracks = [0, 1, 2].map((tIdx) => {
+    const arr = [];
+    for (let i = 0; i < NUM_CELLS; i++) {
+      // Distinct pre-existing patterns on neighbour tracks so thermal bleed is immediately visible
+      const bit = tIdx === 1
+        ? (Math.floor(i / 3) % 2 === 0 ? 1 : -1)
+        : (tIdx === 0 ? (Math.floor(i / 4) % 2 === 0 ? 1 : -1) : (Math.floor((i + 2) / 3) % 2 === 0 ? -1 : 1));
+      arr.push({ bit, temp: 25, corrupted: false });
+    }
+    return arr;
+  });
+
+  // =========================================================================
+  // PHYSICS HELPERS — LSPR SPECTRUM & TRUE TRANSMITTED COLOUR
+  // =========================================================================
+  function computeLSPR() {
+    const isAu = LSPR.metal === 'Au';
+    // Base sphere resonance in water (n=1.33) at d=20nm: Au ~520nm, Ag ~400nm
+    const baseLambda = isAu ? 520 : 400;
+    const riSensitivity = isAu ? 135 : 165; // nm per RIU
+    const sizeShift = (LSPR.dia - 20) * (isAu ? 0.58 : 0.72) + Math.pow(Math.max(0, LSPR.dia - 50), 1.4) * 0.09;
+    const riShift = (LSPR.ri - 1.33) * riSensitivity;
+
+    const lambdaT = Math.max(365, Math.min(680, baseLambda + sizeShift + riShift));
+    const widthT = (isAu ? 34 : 26) + Math.max(0, LSPR.dia - 25) * 0.52;
+
+    const isRod = LSPR.ar > 1.08;
+    // Longitudinal mode shifts strongly with aspect ratio (Gans theory approximation)
+    const arDelta = LSPR.ar - 1.0;
+    const lambdaL = isRod
+      ? Math.min(890, lambdaT + arDelta * (isAu ? 128 : 148) * (0.72 + 0.28 * LSPR.ri))
+      : null;
+    const widthL = isRod ? 32 + arDelta * 14 + Math.max(0, LSPR.dia - 30) * 0.35 : 0;
+
+    // Interband absorption shoulder (Au absorbs below ~480nm strongly, Ag below ~360nm)
+    function extinctionAt(wl) {
+      const interband = isAu ? 0.34 / (1 + Math.exp((wl - 468) / 22)) : 0.14 / (1 + Math.exp((wl - 355) / 14));
+      const lor = (center, w, amp) => amp / (1 + Math.pow((wl - center) / w, 2));
+      const ampT = isRod ? 0.42 : 1.0;
+      let ext = interband + lor(lambdaT, widthT, ampT);
+      if (isRod && lambdaL !== null) {
+        ext += lor(lambdaL, widthL, 1.05);
+      }
+      // Subtle quadrupole shoulder for large spheres (>70nm)
+      if (!isRod && LSPR.dia > 65) {
+        const qAmp = ((LSPR.dia - 65) / 55) * 0.28;
+        ext += lor(lambdaT - 55, 28, qAmp);
+      }
+      return Math.min(1.45, ext);
+    }
+
+    // Integrate transmitted light T(wl) = 10^(-c * ext(wl)) against approximate CIE RGB weights
+    let rSum = 0, gSum = 0, bSum = 0;
+    let rRef = 0, gRef = 0, bRef = 0;
+    for (let wl = 390; wl <= 710; wl += 5) {
+      const ext = extinctionAt(wl);
+      const trans = Math.pow(10, -0.82 * ext);
+      const wR = Math.exp(-0.5 * Math.pow((wl - 605) / 42, 2)) + 0.18 * Math.exp(-0.5 * Math.pow((wl - 445) / 22, 2));
+      const wG = Math.exp(-0.5 * Math.pow((wl - 545) / 38, 2));
+      const wB = Math.exp(-0.5 * Math.pow((wl - 455) / 30, 2));
+      rSum += trans * wR; gSum += trans * wG; bSum += trans * wB;
+      rRef += wR; gRef += wG; bRef += wB;
+    }
+
+    // Normalise and boost vibrancy gently like a backlit cuvette
+    let r = rSum / rRef, g = gSum / gRef, b = bSum / bRef;
+    const maxC = Math.max(r, g, b, 0.001);
+    const bright = Math.min(1, 0.42 + maxC * 0.65);
+    r = Math.pow(Math.min(1, (r / maxC) * bright), 0.78);
+    g = Math.pow(Math.min(1, (g / maxC) * bright), 0.78);
+    b = Math.pow(Math.min(1, (b / maxC) * bright), 0.78);
+
+    const rgb = [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+    return { lambdaT, lambdaL, isRod, extinctionAt, rgb };
+  }
+
+  function wavelengthToHex(wl) {
+    let r = 0, g = 0, b = 0;
+    if (wl >= 380 && wl < 440) { r = -(wl - 440) / 60; b = 1; }
+    else if (wl < 490) { g = (wl - 440) / 50; b = 1; }
+    else if (wl < 510) { g = 1; b = -(wl - 510) / 20; }
+    else if (wl < 580) { r = (wl - 510) / 70; g = 1; }
+    else if (wl < 645) { r = 1; g = -(wl - 645) / 65; }
+    else if (wl <= 750) { r = 1; }
+    else { return '#6b3232'; }
+    const fade = wl > 700 ? 0.35 + 0.65 * (750 - wl) / 50 : (wl < 420 ? 0.35 + 0.65 * (wl - 380) / 40 : 1);
+    return `rgb(${Math.round(r * fade * 255)},${Math.round(g * fade * 255)},${Math.round(b * fade * 255)})`;
+  }
+
+  function bandName(wl) {
+    if (wl < 430) return 'Violet';
+    if (wl < 485) return 'Blue';
+    if (wl < 505) return 'Cyan';
+    if (wl < 565) return 'Green';
+    if (wl < 595) return 'Yellow';
+    if (wl < 630) return 'Orange';
+    if (wl <= 740) return 'Red';
+    return 'Near-IR';
+  }
+
+  function describeVialColor(rgb) {
+    const [r, g, b] = rgb;
+    if (r > 180 && g > 145 && b < 95) return 'Bright Yellow';
+    if (r > 175 && g > 95 && b < 95) return 'Amber / Orange';
+    if (r > 165 && g < 105 && b < 115) return 'Ruby Red';
+    if (r > 130 && b > 125 && g < 115) return 'Wine Purple';
+    if (b > 135 && g > 125 && r < 115) return 'Teal / Blue-Green';
+    if (b > r && b > g) return 'Slate Blue';
+    return 'Warm Rose';
+  }
+
+  // =========================================================================
+  // MODE 1 RENDER — LSPR NANOPARTICLE + CUVETTE + EXTINCTION SPECTRUM
+  // =========================================================================
+  function drawLSPR(nowSec) {
+    const res = computeLSPR();
+
+    // Top-left: Nanoparticle & Electron Cloud Box
+    const box1 = { x: 18, y: 18, w: 548, h: 242 };
+    const box2 = { x: 582, y: 18, w: 300, h: 242 };
+    const box3 = { x: 18, y: 274, w: 864, h: 228 };
+
+    drawPanel(box1, 'LIGHT WAVE + CONDUCTION ELECTRON CLOUD (LSPR DIPOLE)');
+    drawPanel(box2, 'TRANSMITTED COLLOIDAL COLOUR (CUVETTE)');
+    drawPanel(box3, 'EXTINCTION SPECTRUM (ABSORPTION + SCATTERING, 350–900 nm)');
+
+    // --- Box 1: Animated EM Wave + Nanoparticle ---
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(box1.x + 1, box1.y + 24, box1.w - 2, box1.h - 25);
+    ctx.clip();
+
+    const cx = box1.x + 330;
+    const cy = box1.y + 136;
+    const rx = (22 + (LSPR.dia - 10) * 0.24) * Math.sqrt(LSPR.ar);
+    const ry = (22 + (LSPR.dia - 10) * 0.24) / Math.sqrt(LSPR.ar);
+
+    // Incoming E-field wave on the left
+    const primaryWl = res.isRod && res.lambdaL ? res.lambdaL : res.lambdaT;
+    const waveColor = wavelengthToHex(Math.min(740, primaryWl));
+    const phase = nowSec * 4.5;
+    const eField = Math.sin(phase); // drives vertical/horizontal oscillation
+
+    ctx.strokeStyle = waveColor;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let x = box1.x + 24; x <= box1.x + 215; x += 3) {
+      const y = cy + Math.sin((x - box1.x) * 0.055 - phase) * 34;
+      if (x === box1.x + 24) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // E-field direction arrow
+    ctx.strokeStyle = 'rgba(200,220,240,0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(box1.x + 24, cy);
+    ctx.lineTo(box1.x + 215, cy);
+    ctx.stroke();
+    ctx.fillStyle = '#8fa3b8';
+    ctx.font = '10.5px ui-monospace, monospace';
+    ctx.fillText(`Resonant light (~${Math.round(primaryWl)} nm)`, box1.x + 26, box1.y + 46);
+
+    // Electron cloud sloshing (along long axis for rods, vertical for spheres)
+    const cloudShiftX = res.isRod ? eField * 16 : 0;
+    const cloudShiftY = res.isRod ? 0 : eField * 15;
+    const cloudGrad = ctx.createRadialGradient(
+      cx + cloudShiftX, cy + cloudShiftY, rx * 0.2,
+      cx + cloudShiftX, cy + cloudShiftY, Math.max(rx, ry) * 1.45
+    );
+    cloudGrad.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+    cloudGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.22)');
+    cloudGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = cloudGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx + cloudShiftX, cy + cloudShiftY, rx * 1.32, ry * 1.32, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Nanoparticle metal core (Gold vs Silver)
+    const metalGrad = ctx.createRadialGradient(cx - rx * 0.25, cy - ry * 0.25, 4, cx, cy, Math.max(rx, ry));
+    if (LSPR.metal === 'Au') {
+      metalGrad.addColorStop(0, '#fde68a');
+      metalGrad.addColorStop(0.55, '#d97706');
+      metalGrad.addColorStop(1, '#78350f');
+    } else {
+      metalGrad.addColorStop(0, '#f8fafc');
+      metalGrad.addColorStop(0.55, '#94a3b8');
+      metalGrad.addColorStop(1, '#334155');
+    }
+    ctx.fillStyle = metalGrad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Dipole +/- surface charge labels
+    ctx.font = 'bold 13px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    if (res.isRod) {
+      const signL = eField > 0 ? '+' : '−';
+      const signR = eField > 0 ? '−' : '+';
+      ctx.fillStyle = eField > 0 ? '#f87171' : '#38bdf8';
+      ctx.fillText(signL, cx - rx - 14, cy + 4);
+      ctx.fillStyle = eField > 0 ? '#38bdf8' : '#f87171';
+      ctx.fillText(signR, cx + rx + 14, cy + 4);
+    } else {
+      const signT = eField > 0 ? '+' : '−';
+      const signB = eField > 0 ? '−' : '+';
+      ctx.fillStyle = eField > 0 ? '#f87171' : '#38bdf8';
+      ctx.fillText(signT, cx, cy - ry - 10);
+      ctx.fillStyle = eField > 0 ? '#38bdf8' : '#f87171';
+      ctx.fillText(signB, cx, cy + ry + 18);
+    }
+    ctx.textAlign = 'left';
+
+    // Medium label
+    ctx.fillStyle = '#7b8da1';
+    ctx.font = '10.5px ui-monospace, monospace';
+    ctx.fillText(
+      `${LSPR.metal} ${res.isRod ? 'nanorod' : 'nanosphere'} · d=${LSPR.dia} nm · n=${LSPR.ri.toFixed(2)}`,
+      box1.x + 26,
+      box1.y + box1.h - 14
+    );
+    ctx.restore();
+
+    // --- Box 2: Backlit Glass Cuvette ---
+    const [r, g, b] = res.rgb;
+    const vCx = box2.x + box2.w / 2;
+    const vTop = box2.y + 48;
+    const vW = 92, vH = 148;
+
+    // Subtle backlight glow
+    const glow = ctx.createRadialGradient(vCx, vTop + vH * 0.58, 12, vCx, vTop + vH * 0.58, 92);
+    glow.addColorStop(0, `rgba(${r},${g},${b},0.35)`);
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(box2.x + 10, box2.y + 26, box2.w - 20, box2.h - 36);
+
+    // Liquid inside cuvette
+    const liqGrad = ctx.createLinearGradient(vCx - vW / 2, 0, vCx + vW / 2, 0);
+    liqGrad.addColorStop(0, `rgba(${Math.round(r * 0.72)},${Math.round(g * 0.72)},${Math.round(b * 0.72)},0.95)`);
+    liqGrad.addColorStop(0.45, `rgba(${r},${g},${b},0.96)`);
+    liqGrad.addColorStop(1, `rgba(${Math.round(r * 0.65)},${Math.round(g * 0.65)},${Math.round(b * 0.65)},0.95)`);
+    ctx.fillStyle = liqGrad;
+    ctx.fillRect(vCx - vW / 2 + 4, vTop + 28, vW - 8, vH - 32);
+
+    // Meniscus highlight
+    ctx.fillStyle = `rgba(${Math.min(255, r + 55)},${Math.min(255, g + 55)},${Math.min(255, b + 55)},0.65)`;
+    ctx.beginPath();
+    ctx.ellipse(vCx, vTop + 28, vW / 2 - 4, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Glass cuvette walls
+    ctx.strokeStyle = 'rgba(210,225,240,0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(vCx - vW / 2, vTop, vW, vH);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.beginPath();
+    ctx.moveTo(vCx - vW / 2 + 10, vTop + 8);
+    ctx.lineTo(vCx - vW / 2 + 10, vTop + vH - 10);
+    ctx.stroke();
+
+    ctx.fillStyle = '#9db0c4';
+    ctx.font = '11px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(describeVialColor(res.rgb), vCx, box2.y + box2.h - 14);
+    ctx.textAlign = 'left';
+
+    // --- Box 3: Extinction Spectrum Plot (350–900 nm) ---
+    const pL = box3.x + 54, pR = box3.x + box3.w - 24;
+    const pT = box3.y + 38, pB = box3.y + box3.h - 46;
+    const pW = pR - pL, pH = pB - pT;
+    const wlToX = (wl) => pL + ((wl - 350) / (900 - 350)) * pW;
+
+    // NIR shaded band (>750nm)
+    const nirX = wlToX(750);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.06)';
+    ctx.fillRect(nirX, pT, pR - nirX, pH);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.fillText('Near-Infrared (invisible)', nirX + 8, pT + 14);
+
+    // Visible spectrum bar under x-axis
+    for (let x = pL; x < nirX; x += 2) {
+      const wl = 350 + ((x - pL) / pW) * 550;
+      ctx.fillStyle = wl < 380 ? '#1b1429' : wavelengthToHex(wl);
+      ctx.fillRect(x, pB + 4, 2.5, 7);
+    }
+
+    // Grid lines & ticks
+    ctx.strokeStyle = '#1d2734';
+    ctx.lineWidth = 1;
+    for (let wl = 400; wl <= 900; wl += 100) {
+      const gx = wlToX(wl);
+      ctx.beginPath(); ctx.moveTo(gx, pT); ctx.lineTo(gx, pB); ctx.stroke();
+      ctx.fillStyle = '#7b8da1';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${wl} nm`, gx, pB + 26);
+    }
+    ctx.textAlign = 'left';
+
+    // Axes
+    ctx.strokeStyle = '#334457';
+    ctx.beginPath();
+    ctx.moveTo(pL, pT); ctx.lineTo(pL, pB); ctx.lineTo(pR, pB);
+    ctx.stroke();
+
+    // Extinction Curve
+    ctx.beginPath();
+    for (let wl = 350; wl <= 900; wl += 2) {
+      const x = wlToX(wl);
+      const y = pB - Math.min(1, res.extinctionAt(wl) / 1.35) * pH;
+      if (wl === 350) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // Fill under curve
+    ctx.lineTo(pR, pB); ctx.lineTo(pL, pB); ctx.closePath();
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+    ctx.fill();
+
+    // Peak markers
+    const drawPeakLine = (wl, label, col) => {
+      const x = wlToX(wl);
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = col;
+      ctx.beginPath(); ctx.moveTo(x, pT); ctx.lineTo(x, pB); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = col;
+      ctx.font = 'bold 10.5px ui-monospace, monospace';
+      ctx.fillText(`${label} ${Math.round(wl)} nm`, Math.min(x + 6, pR - 115), pT + 26);
+    };
+    drawPeakLine(res.lambdaT, res.isRod ? 'Transverse' : 'LSPR Peak', '#38bdf8');
+    if (res.isRod && res.lambdaL) {
+      drawPeakLine(res.lambdaL, 'Longitudinal', '#f87171');
+    }
+
+    // Update UI Readouts & Plain-English Explanation
+    $('roPeak1').textContent = `${Math.round(res.lambdaT)} nm`;
+    $('roPeak2').textContent = res.isRod && res.lambdaL ? `${Math.round(res.lambdaL)} nm` : '— (sphere)';
+    const mainPeak = res.isRod && res.lambdaL ? res.lambdaL : res.lambdaT;
+    $('roAbs').textContent = bandName(mainPeak);
+    $('roColor').textContent = describeVialColor(res.rgb);
+    $('roColor').style.color = `rgb(${Math.min(255, r + 40)},${Math.min(255, g + 40)},${Math.min(255, b + 40)})`;
+
+    const metalName = LSPR.metal === 'Au' ? 'Gold' : 'Silver';
+    if (res.isRod && res.lambdaL) {
+      $('explainBox').innerHTML =
+        `<strong>What's happening (Nanorod Split):</strong> Stretching ${metalName} into a ${LSPR.ar.toFixed(2)}&times; rod lets electrons slosh along two different paths—a quick short-axis oscillation (${Math.round(res.lambdaT)} nm) and a slower long-axis oscillation (${Math.round(res.lambdaL)} nm, ${bandName(res.lambdaL)}). ` +
+        `This tunability into the near-infrared is why gold nanorods and plasmonic antennas are used in medical imaging and <strong>HAMR hard-drive heads</strong> (click Tab 2 above to see it write bits!).`;
+    } else {
+      $('explainBox').innerHTML =
+        `<strong>Why does tiny ${metalName} look ${describeVialColor(res.rgb).toLowerCase()} instead of metallic?</strong> ` +
+        `At ${LSPR.dia} nm (smaller than a single wavelength of light), ${metalName}'s free electrons slosh together like water in a tiny bowl—resonating strongly with <strong>${bandName(res.lambdaT).toLowerCase()} light (${Math.round(res.lambdaT)} nm)</strong>. ` +
+        `Because ${bandName(res.lambdaT).toLowerCase()} light gets absorbed, the remaining wavelengths pass through the vial as <strong>${describeVialColor(res.rgb).toLowerCase()}</strong>. Try raising the refractive index <em>n</em> to see why LSPR makes a sensitive chemical biosensor.`;
+    }
+  }
+
+  // =========================================================================
+  // MODE 2 RENDER — HAMR HARD DRIVE NEAR-FIELD TRANSDUCER + FePt PLATTER
+  // =========================================================================
+  function stepAndDrawHAMR(dt, nowSec) {
+    const Tc = 450; // FePt Curie temp (°C)
+    // Peak spot temperature scales with laser power & inversely with dwell speed
+    const peakTemp = 25 + HAMR.laser * 9.8 / Math.pow(HAMR.speed, 0.35);
+    const spotNm = Math.round(18 + HAMR.laser * 0.28);
+
+    // Advance platter scroll & write bits beneath the head
+    const headX = 430;
+    if (!HAMR.paused) {
+      const pxPerSec = 105 * HAMR.speed;
+      HAMR.scrollPx += pxPerSec * dt;
+      HAMR.bitClock += dt * HAMR.speed;
+
+      if (HAMR.writeMode === 'auto') {
+        HAMR.currentPole = Math.floor(HAMR.bitClock * 3.4) % 2 === 0 ? 1 : -1;
+      } else {
+        HAMR.currentPole = HAMR.writeMode === 'up' ? 1 : -1;
+      }
+
+      while (HAMR.scrollPx >= CELL_W) {
+        HAMR.scrollPx -= CELL_W;
+        tracks.forEach((tr, tIdx) => {
+          tr.pop();
+          const freshBit = tIdx === 1 ? -1 : (tIdx === 0 ? 1 : -1);
+          tr.unshift({ bit: freshBit, temp: 25, corrupted: false });
+        });
+      }
+
+      // Heat & magnetically flip cells passing under the NFT + Write Pole
+      const headCellIdx = Math.floor((headX - 36) / CELL_W);
+      const thermalBleed = peakTemp > 640; // too much laser power heats neighbour tracks past Tc
+      tracks.forEach((tr, tIdx) => {
+        for (let i = 0; i < tr.length; i++) {
+          const distCells = Math.abs(i - headCellIdx);
+          const radialSpread = 1.4 + (HAMR.laser / 100) * 2.1;
+          const trackAtten = tIdx === 1 ? 1.0 : (HAMR.laser > 68 ? 0.72 + (HAMR.laser - 68) * 0.008 : 0.35);
+          const localT = 25 + (peakTemp - 25) * trackAtten * Math.exp(-Math.pow(distCells / radialSpread, 2));
+          tr[i].temp = Math.max(25, tr[i].temp * 0.88 + localT * 0.12);
+
+          // At the write pole (just downstream of NFT hotspot)
+          if (i >= headCellIdx && i <= headCellIdx + 1) {
+            if (localT >= Tc) {
+              if (tIdx === 1) {
+                tr[i].bit = HAMR.currentPole;
+                tr[i].corrupted = false;
+              } else if (thermalBleed) {
+                // Adjacent-track erasure!
+                tr[i].bit = HAMR.currentPole;
+                tr[i].corrupted = true;
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // --- Draw HAMR Top Cross-Section ---
+    const topBox = { x: 18, y: 18, w: 864, h: 300 };
+    const botBox = { x: 18, y: 332, w: 864, h: 170 };
+    drawPanel(topBox, 'HAMR WRITE HEAD CROSS-SECTION (PLASMONIC NFT + MAGNETIC POLE OVER SPINNING FePt PLATTER)');
+    drawPanel(botBox, 'FePt COERCIVITY vs. TEMPERATURE (WHY LASER HEATING BEATS THE SUPERPARAMAGNETIC LIMIT)');
+
+    // Write head assembly
+    const headBaseY = 148;
+    // Slider block
+    ctx.fillStyle = '#1b2430';
+    ctx.strokeStyle = '#33455a';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(headX - 66, 52, 146, 94);
+    ctx.strokeRect(headX - 66, 52, 146, 94);
+
+    // Laser waveguide
+    ctx.fillStyle = '#243242';
+    ctx.fillRect(headX - 30, 54, 18, 72);
+    if (HAMR.laser > 2) {
+      const alpha = Math.min(0.95, 0.2 + HAMR.laser / 110);
+      ctx.fillStyle = `rgba(248, 113, 113, ${alpha})`;
+      ctx.fillRect(headX - 25, 54, 8, 74);
+    }
+
+    // Gold Near-Field Transducer (NFT — plasmonic lollipop antenna)
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.arc(headX - 21, 131, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(headX - 24, 138, 6, 12);
+
+    // Plasmonic Near-Field Hotspot glow into the platter
+    if (HAMR.laser > 5) {
+      const hotR = 14 + (HAMR.laser / 100) * 44;
+      const gHot = ctx.createRadialGradient(headX - 21, 198, 2, headX - 21, 198, hotR);
+      gHot.addColorStop(0, `rgba(254, 240, 138, ${Math.min(0.95, HAMR.laser / 80)})`);
+      gHot.addColorStop(0.45, `rgba(249, 115, 22, ${Math.min(0.75, HAMR.laser / 100)})`);
+      gHot.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = gHot;
+      ctx.beginPath();
+      ctx.arc(headX - 21, 198, hotR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Magnetic Write Pole (just downstream / right of NFT)
+    const poleCol = HAMR.currentPole > 0 ? '#38bdf8' : '#f472b6';
+    ctx.fillStyle = '#2d3b4d';
+    ctx.fillRect(headX + 12, 66, 36, 80);
+    ctx.strokeStyle = poleCol;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(headX + 12, 66, 36, 80);
+    ctx.fillStyle = poleCol;
+    ctx.font = 'bold 12px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(HAMR.currentPole > 0 ? 'N ↑' : 'S ↓', headX + 30, 112);
+    ctx.textAlign = 'left';
+
+    // Labels for Head components
+    ctx.fillStyle = '#9db0c4';
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.fillText('Laser (830 nm)', headX - 155, 76);
+    ctx.fillText('Gold NFT (LSPR tip)', headX - 182, 136);
+    ctx.fillText('Write Pole', headX + 90, 108);
+    ctx.fillText('Platter Motion →', 42, 168);
+
+    // Spinning FePt Platter — 3 parallel tracks
+    const platterX = 36, platterY = 178, platterW = 828;
+    const trackH = 34;
+    const trackNames = ['Adjacent Track N−1', 'TARGET TRACK', 'Adjacent Track N+1'];
+
+    tracks.forEach((tr, tIdx) => {
+      const ty = platterY + tIdx * (trackH + 4);
+      ctx.fillStyle = '#121922';
+      ctx.fillRect(platterX, ty, platterW, trackH);
+
+      for (let i = 0; i < tr.length; i++) {
+        const cx = platterX + i * CELL_W + HAMR.scrollPx;
+        if (cx + CELL_W < platterX || cx > platterX + platterW) continue;
+        const cell = tr[i];
+
+        // Base magnetic polarity colour
+        let fill = cell.bit > 0 ? 'rgba(56, 189, 248, 0.34)' : 'rgba(244, 114, 182, 0.30)';
+        if (cell.corrupted) fill = 'rgba(248, 113, 113, 0.65)';
+        ctx.fillStyle = fill;
+        ctx.fillRect(cx + 1, ty + 2, CELL_W - 2, trackH - 4);
+
+        // Thermal glow overlay on hot grains
+        if (cell.temp > 120) {
+          const hFrac = Math.min(1, (cell.temp - 120) / 500);
+          ctx.fillStyle = `rgba(251, 146, 60, ${hFrac * 0.65})`;
+          ctx.fillRect(cx + 1, ty + 2, CELL_W - 2, trackH - 4);
+        }
+
+        // Tiny spin arrow
+        ctx.fillStyle = cell.corrupted ? '#fff' : (cell.bit > 0 ? '#7dd3fc' : '#f9a8d4');
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(cell.bit > 0 ? '↑' : '↓', cx + CELL_W / 2, ty + 21);
+      }
+
+      // Track label overlay
+      ctx.textAlign = 'left';
+      ctx.fillStyle = tIdx === 1 ? '#f8fafc' : '#7b8da1';
+      ctx.font = tIdx === 1 ? 'bold 10px ui-monospace, monospace' : '10px ui-monospace, monospace';
+      ctx.fillText(trackNames[tIdx], platterX + 8, ty + 12);
+    });
+
+    // --- Bottom Box: Coercivity vs Temperature Curve ---
+    const gL = botBox.x + 62, gR = botBox.x + botBox.w - 30;
+    const gT = botBox.y + 38, gB = botBox.y + botBox.h - 32;
+    const gW = gR - gL, gH = gB - gT;
+    const tToX = (t) => gL + (Math.min(800, Math.max(0, t)) / 800) * gW;
+
+    // Axes
+    ctx.strokeStyle = '#334457';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(gL, gT); ctx.lineTo(gL, gB); ctx.lineTo(gR, gB); ctx.stroke();
+
+    // Write pole field strength line (horizontal dashed cyan line)
+    const poleFieldY = gB - gH * 0.34;
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.beginPath(); ctx.moveTo(gL, poleFieldY); ctx.lineTo(gR, poleFieldY); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.fillText('Write Pole Max Field (bits flip when FePt coercivity drops below this line)', gL + 10, poleFieldY - 6);
+
+    // FePt Coercivity Hc(T) curve dropping sharply near Tc=450°C
+    ctx.beginPath();
+    for (let t = 0; t <= 800; t += 8) {
+      const x = tToX(t);
+      const hc = t >= Tc ? 0.03 : Math.pow(1 - t / Tc, 0.55) * 0.92 + 0.03;
+      const y = gB - hc * gH;
+      if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // Curie Temp vertical marker
+    const tcX = tToX(Tc);
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = '#64748b';
+    ctx.beginPath(); ctx.moveTo(tcX, gT); ctx.lineTo(tcX, gB); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('Curie Temp (450°C)', tcX + 6, gT + 14);
+
+    // Live operating temperature dot
+    const opX = tToX(peakTemp);
+    const opHc = peakTemp >= Tc ? 0.03 : Math.pow(1 - peakTemp / Tc, 0.55) * 0.92 + 0.03;
+    const opY = gB - opHc * gH;
+    const opColor = peakTemp < Tc ? '#f87171' : (peakTemp > 640 ? '#fb923c' : '#34d399');
+    ctx.fillStyle = opColor;
+    ctx.beginPath(); ctx.arc(opX, opY, 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText(`Spot: ${Math.round(peakTemp)}°C`, Math.min(opX + 10, gR - 95), Math.max(gT + 14, opY - 6));
+
+    // X-axis ticks
+    ctx.fillStyle = '#7b8da1';
+    ctx.textAlign = 'center';
+    for (let t = 0; t <= 800; t += 200) {
+      ctx.fillText(`${t}°C`, tToX(t), gB + 16);
+    }
+    ctx.textAlign = 'left';
+
+    // Update Readouts & Plain-English Explanation
+    $('roTemp').textContent = `${Math.round(peakTemp)} °C`;
+    $('roTemp').style.color = opColor;
+    $('roSpot').textContent = `${spotNm} nm`;
+
+    let statusText = 'CLEAN WRITE', note = '';
+    if (peakTemp < Tc) {
+      statusText = 'TOO COLD';
+      note = 'Below 450°C, FePt grains stay too magnetically stiff for the write pole to flip—notice the target track passes through unchanged.';
+    } else if (peakTemp > 640) {
+      statusText = 'BLEEDING';
+      note = 'Laser power is too high! Heat spreads laterally into neighbouring tracks (red cells), corrupting adjacent data.';
+    } else {
+      statusText = 'CLEAN WRITE';
+      note = 'Sweet spot: LSPR at the gold NFT tip briefly heats only the target track above 450°C so the write pole flips crisp bits, which freeze solid as the disk spins away.';
+    }
+    $('roStatus').textContent = statusText;
+    $('roStatus').style.color = opColor;
+    $('hamrStatusNote').textContent = note;
+
+    $('explainBox').innerHTML =
+      `<strong>How LSPR powers modern 30+ TB hard drives (HAMR):</strong> Normal lasers can't focus smaller than ~400 nm because of optical diffraction—way too wide for modern magnetic bits. ` +
+      `Instead, a tiny <strong>gold Near-Field Transducer (NFT)</strong> uses the exact same <strong>LSPR electron resonance</strong> from Tab 1 to squeeze laser energy into a ~${spotNm} nm hot spot, briefly softening super-stable FePt grains above their Curie point (450°C) just long enough to flip each bit.`;
+  }
+
+  function drawPanel(box, title) {
+    ctx.fillStyle = '#0c1218';
+    ctx.strokeStyle = '#253140';
+    ctx.lineWidth = 1;
+    ctx.fillRect(box.x, box.y, box.w, box.h);
+    ctx.strokeRect(box.x, box.y, box.w, box.h);
+    ctx.fillStyle = '#6f8296';
+    ctx.font = '600 10px ui-monospace, monospace';
+    ctx.fillText(title, box.x + 12, box.y + 17);
+  }
+
+  // =========================================================================
+  // UI BINDINGS
+  // =========================================================================
+  function setMode(next) {
+    mode = next;
+    $('tab-lspr').classList.toggle('active', next === 'lspr');
+    $('tab-hamr').classList.toggle('active', next === 'hamr');
+    $('tab-lspr').setAttribute('aria-selected', String(next === 'lspr'));
+    $('tab-hamr').setAttribute('aria-selected', String(next === 'hamr'));
+    $('panel-lspr').classList.toggle('hidden', next !== 'lspr');
+    $('panel-hamr').classList.toggle('hidden', next !== 'hamr');
+  }
+
+  $('tab-lspr').addEventListener('click', () => setMode('lspr'));
+  $('tab-hamr').addEventListener('click', () => setMode('hamr'));
+
+  function setMetal(m) {
+    LSPR.metal = m;
+    $('btn-au').classList.toggle('active', m === 'Au');
+    $('btn-ag').classList.toggle('active', m === 'Ag');
+  }
+  $('btn-au').addEventListener('click', () => setMetal('Au'));
+  $('btn-ag').addEventListener('click', () => setMetal('Ag'));
+
+  function syncLSPRInputs() {
+    $('dia').value = LSPR.dia; $('diaVal').textContent = LSPR.dia;
+    $('ar').value = LSPR.ar; $('arVal').textContent = LSPR.ar.toFixed(2);
+    $('ri').value = LSPR.ri; $('riVal').textContent = LSPR.ri.toFixed(2);
+  }
+
+  $('dia').addEventListener('input', (e) => { LSPR.dia = +e.target.value; $('diaVal').textContent = LSPR.dia; });
+  $('ar').addEventListener('input', (e) => { LSPR.ar = +e.target.value; $('arVal').textContent = LSPR.ar.toFixed(2); });
+  $('ri').addEventListener('input', (e) => { LSPR.ri = +e.target.value; $('riVal').textContent = LSPR.ri.toFixed(2); });
+
+  document.querySelectorAll('[data-ri]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      LSPR.ri = +btn.dataset.ri;
+      syncLSPRInputs();
+    });
+  });
+
+  $('preset-stained').addEventListener('click', () => { setMetal('Au'); LSPR.dia = 22; LSPR.ar = 1.0; LSPR.ri = 1.50; syncLSPRInputs(); });
+  $('preset-rod').addEventListener('click', () => { setMetal('Au'); LSPR.dia = 26; LSPR.ar = 2.6; LSPR.ri = 1.33; syncLSPRInputs(); });
+  $('preset-ag').addEventListener('click', () => { setMetal('Ag'); LSPR.dia = 20; LSPR.ar = 1.0; LSPR.ri = 1.33; syncLSPRInputs(); });
+
+  // HAMR controls
+  $('laser').addEventListener('input', (e) => { HAMR.laser = +e.target.value; $('laserVal').textContent = HAMR.laser; });
+  $('speed').addEventListener('input', (e) => { HAMR.speed = +e.target.value; $('speedVal').textContent = HAMR.speed.toFixed(1); });
+
+  document.querySelectorAll('[data-wmode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      HAMR.writeMode = btn.dataset.wmode;
+      $('writeModeVal').textContent = btn.textContent;
+      document.querySelectorAll('[data-wmode]').forEach((b) => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  function setLaserPreset(mw) { HAMR.laser = mw; $('laser').value = mw; $('laserVal').textContent = mw; }
+  $('hamr-cold').addEventListener('click', () => setLaserPreset(20));
+  $('hamr-opt').addEventListener('click', () => setLaserPreset(54));
+  $('hamr-hot').addEventListener('click', () => setLaserPreset(90));
+  $('hamr-pause').addEventListener('click', () => {
+    HAMR.paused = !HAMR.paused;
+    $('hamr-pause').textContent = HAMR.paused ? 'Resume' : 'Pause';
+  });
+
+  // Main animation loop
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#080c10';
+    ctx.fillRect(0, 0, W, H);
+
+    if (mode === 'lspr') {
+      drawLSPR(now / 1000);
+    } else {
+      stepAndDrawHAMR(dt, now / 1000);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

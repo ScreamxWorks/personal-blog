@@ -1,0 +1,59 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TrackFilter from '../../components/TrackFilter.astro';
+
+const posts = (await getCollection('blog'))
+  .filter((p) => !p.data.draft)
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const counts: Record<string, number> = {};
+for (const post of posts) {
+  counts[post.data.track] = (counts[post.data.track] ?? 0) + 1;
+}
+
+function formatDate(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+---
+
+<BaseLayout
+  title="Blog"
+  description="Notes across four tracks: Building & AI, Homelab, Systems & Focus, and Life & Sport."
+>
+  <header>
+    <p class="eyebrow">Four tracks · No posting-streak guilt</p>
+    <h1 class="page-title">Writing</h1>
+    <p class="page-lead">
+      Engineering tradeoffs, Proxmox homelab setups, calm work &amp; focus systems, game theory,
+      and lessons from sport and the water. Published when a real idea lands.
+    </p>
+  </header>
+
+  <section class="section">
+    <TrackFilter counts={counts} total={posts.length} />
+
+    {
+      posts.length > 0 ? (
+        <ul class="post-list">
+          {posts.map((post) => (
+            <li class="post-item" data-post-track={post.data.track}>
+              <time class="post-date" datetime={post.data.pubDate.toISOString()}>
+                {formatDate(post.data.pubDate)}
+              </time>
+              <a class="post-link" href={`/blog/${post.id}`}>
+                <h2 class="post-title">{post.data.title}</h2>
+                <p class="post-desc">{post.data.description}</p>
+              </a>
+              <span class="track-badge">{post.data.track}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p class="panel-box" style="color: var(--text-muted); margin: 0;">
+          First posts are currently in draft review — published once human-edited and approved.
+        </p>
+      )
+    }
+  </section>
+</BaseLayout>

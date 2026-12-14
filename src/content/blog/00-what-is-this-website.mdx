@@ -1,0 +1,43 @@
+---
+title: "What Is This Website, and Who Is It For?"
+description: "A plain-English tour of why I built a personal digital workshop from scratch, how it actually runs on a computer in my house, and what I plan to put here."
+pubDate: 2026-12-14
+track: "Building & AI"
+tags: ["meta", "self-hosting", "learning", "workshop"]
+draft: true
+---
+
+{/* DRAFT FOR TAYLOR'S REVIEW: Rewrite/trim any section into your own voice, then flip `draft: false` above to publish. */}
+
+If you've landed here and are wondering what this site actually is—hi Dad, and welcome!
+
+The honest answer is that this website is built **mostly for myself**. It's a digital workbench: a place to build software tools I actually want to use, turn tricky chemistry and physics ideas into interactive toys you can poke with a mouse, and force myself to explain technical decisions in plain English.
+
+If you can't explain *why* you built something without hiding behind acronyms, you probably don't understand it as well as you think you do. So one rule I'm setting for every post here is simple: **explain the why, not just the steps, and unpack jargon the first time it shows up.**
+
+## Why build a website instead of just using social media?
+
+Social media feeds are built to keep you scrolling, not to keep things organised or teach anything properly. A personal site gives me:
+
+* **A permanent workbench** for interactive simulations (like an airflow capture simulator or a nanoparticle light-resonance toy) that simply wouldn't work in a LinkedIn post.
+* **A clear record of projects** I've built—useful if someone wants to see how I think and engineer, without feeling like a stiff online CV.
+* **A way to practice clear communication** by writing down *why* a tool works, what broke along the way, and what tradeoffs I made.
+
+## How this website actually works (in plain English)
+
+Most websites rent space on someone else's cloud server. This one runs on a small physical server sitting in my own house—part of a hobby called **homelabbing** (essentially running your own mini data centre at home to learn how real infrastructure works).
+
+Here are the four pieces that get this page from my server to your phone or laptop, and *why* I picked each one:
+
+1. **Astro (the website builder):** Instead of running a heavy database every time someone visits a page, Astro takes my plain text files and pre-builds them into lightweight static web pages ahead of time. That makes the site fast, cheap to run, and hard to break.
+2. **Docker (the shipping container for software):** Software has a bad habit of working on one computer and failing on another because of tiny version mismatches. Docker packs the finished website together with a tiny web server called **Caddy** into one sealed, repeatable box that runs identically anywhere and uses only about 15 megabytes of memory.
+3. **Proxmox (the server organiser):** My home server doesn't just run this website—it also runs media software, local AI models, and experiments. Proxmox splits one physical machine into separate isolated virtual machines and containers so tinkering with one project never knocks over another.
+4. **Cloudflare Tunnel (the secure front door):** Normally, hosting a website at home means opening a hole in your home internet router—which is risky and exposes your home IP address. Instead, a Cloudflare Tunnel lets my home server reach *outbound* to Cloudflare's global network, creating an encrypted bridge with zero open inbound ports at home.
+
+## What you'll find here over time
+
+* **Projects & Science Labs (`/projects`):** Working tools I'm building (starting with a local-first project and time tracker called *DayTracker*) alongside interactive chemistry, physics, and game-theory visualisations.
+* **Writing (`/blog`):** Four loose tracks—*Building & AI*, *Homelab*, *Systems & Focus*, and *Life & Sport*—published whenever a genuine idea lands rather than on a forced weekly streak.
+* **Off the Clock (`/off-the-clock`):** Surf, snow, and wake spots across WA and New Zealand, ice hockey history, and whatever games are currently eating up my evenings.
+
+{/* EDIT: Add a personal closing line in your own voice before flipping draft: false */}

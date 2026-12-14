@@ -1,0 +1,67 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../site.config';
+---
+
+<BaseLayout
+  title="About"
+  description="About Taylor — building local-first software, AI workflows, Proxmox homelab systems, and life across WA and NZ."
+>
+  <article class="prose-wrap">
+    <p class="eyebrow">About</p>
+    <h1 class="page-title">Hey, I'm {SITE.author}.</h1>
+
+    <div class="prose" style="margin-top: 22px;">
+      <p>
+        I'm based in {SITE.location} with roots in New Zealand. This site is my personal digital
+        workshop—a calm place to build open-source tools, experiment systematically with AI
+        workflows, tinker with my Proxmox homelab, and document the things I enjoy outside work.
+      </p>
+
+      <h2>What I like building</h2>
+      <p>
+        I have a background in <strong>chemistry</strong> (with a soft spot for physics, biology,
+        and game theory) and gravitate toward <strong>local-first, low-friction software</strong>
+        that solves real everyday headaches without cloud lock-in or bloated subscriptions. Whether
+        it's a local-first project and time tracker for work (<em>DayTracker</em>), an approachable local AI interface for
+        friends and family, or an interactive plasmonics simulation, I like tools with clean
+        hierarchy, fast feedback, and deterministic behaviour you can trust.
+      </p>
+
+      <h2>Outside the workshop</h2>
+      <p>
+        Before I spent evenings wiring up Docker containers and local LLMs, a huge chunk of my life
+        went into competitive sport—representing New Zealand with the <strong>Ice Blacks</strong>,
+        playing in the <strong>NZIHL</strong>, winning a <strong>New Zealand Junior Men's
+        wakeboarding</strong> title, and playing rugby. These days I channel the same energy into
+        chasing WA surf, alpine snowboarding trips, and the occasional Factorio factory that gets
+        out of hand.
+      </p>
+
+      <h2>Elsewhere</h2>
+      <p>
+        Everything I publish here is MIT-licensed unless noted otherwise. You can find my code,
+        connect professionally, or follow new posts via RSS:
+      </p>
+    </div>
+
+    <div class="about-links">
+      <a class="btn btn-primary" href={SITE.social.github} target="_blank" rel="noopener noreferrer">
+        GitHub ↗
+      </a>
+      <a class="btn" href={SITE.social.linkedin} target="_blank" rel="noopener noreferrer">
+        LinkedIn ↗
+      </a>
+      <a class="btn" href={SITE.social.rss}>RSS Feed</a>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .about-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+  }
+</style>

@@ -1,0 +1,56 @@
+[
+  {
+    "id": "margaret-river",
+    "name": "Margaret River",
+    "region": "South West, WA",
+    "type": "surf",
+    "lat": -33.972,
+    "lon": 114.986,
+    "notes": "Heavy Southern Ocean groundswell, clean morning easterlies, and endless reef setups when the winter lows line up."
+  },
+  {
+    "id": "scarborough",
+    "name": "Scarborough Beach",
+    "region": "Perth Metro, WA",
+    "type": "surf",
+    "lat": -31.894,
+    "lon": 115.756,
+    "notes": "Reliable local Perth metro beach break for dawn patrols before work when the easterly holds."
+  },
+  {
+    "id": "yallingup",
+    "name": "Yallingup",
+    "region": "South West, WA",
+    "type": "surf",
+    "lat": -33.641,
+    "lon": 115.025,
+    "notes": "Reef channels and punchy peaks down the cape — hard to beat an early check before the sea breeze swings onshore."
+  },
+  {
+    "id": "lake-karapiro",
+    "name": "Lake Karapiro",
+    "region": "Waikato, NZ",
+    "type": "wake",
+    "lat": -37.926,
+    "lon": 175.552,
+    "notes": "Glassy early-morning runs through the Waikato valley — home waters from competitive wakeboarding days."
+  },
+  {
+    "id": "treble-cone",
+    "name": "Treble Cone",
+    "region": "Wanaka, NZ",
+    "type": "snow",
+    "lat": -44.634,
+    "lon": 168.897,
+    "notes": "Steep natural gullies, Saddle Basin laps, and long leg-burning runs overlooking Lake Wanaka."
+  },
+  {
+    "id": "cardrona",
+    "name": "Cardrona Alpine Resort",
+    "region": "Otago, NZ",
+    "type": "snow",
+    "lat": -44.873,
+    "lon": 168.948,
+    "notes": "High-altitude groomed cruisers, sunny spring laps, and forgiving terrain when the Southern Alps clear up."
+  }
+]

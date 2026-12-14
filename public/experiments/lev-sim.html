@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LEV Capture Velocity Simulator</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#131a22; --panel2:#0f151c; --line:#263242;
+    --txt:#c9d6e3; --dim:#6b7c8f; --accent:#38bdf8; --green:#34d399;
+    --amber:#fbbf24; --red:#f87171;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace;
+    min-height:100vh; display:flex; flex-direction:column;
+  }
+  header{
+    padding:14px 22px; border-bottom:1px solid var(--line);
+    display:flex; align-items:baseline; gap:14px; background:var(--panel2);
+  }
+  header h1{font-size:15px; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); font-weight:600;}
+  header span{font-size:11px; color:var(--dim);}
+  .wrap{display:flex; flex:1; gap:14px; padding:14px; align-items:flex-start;}
+  .canvasPanel{
+    flex:1; background:var(--panel2); border:1px solid var(--line); border-radius:10px;
+    padding:10px; min-width:0;
+  }
+  canvas{width:100%; height:auto; display:block; border-radius:6px; cursor:grab;}
+  .side{width:320px; flex-shrink:0; display:flex; flex-direction:column; gap:12px;}
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px;
+  }
+  .card h2{
+    font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim);
+    margin-bottom:12px; font-weight:600;
+  }
+  .ctl{margin-bottom:14px;}
+  .ctl label{display:flex; justify-content:space-between; font-size:11px; margin-bottom:6px;}
+  .ctl label b{color:var(--accent); font-weight:600;}
+  input[type=range]{
+    width:100%; -webkit-appearance:none; appearance:none; height:4px; border-radius:2px;
+    background:#1e2a38; outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:14px; height:14px; border-radius:50%;
+    background:var(--accent); border:2px solid #0b0f14; cursor:pointer;
+    box-shadow:0 0 8px rgba(56,189,248,.6);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:14px; height:14px; border-radius:50%; background:var(--accent);
+    border:2px solid #0b0f14; cursor:pointer;
+  }
+  .toggleRow{display:flex; align-items:center; justify-content:space-between; font-size:11px;}
+  .switch{position:relative; width:42px; height:22px;}
+  .switch input{opacity:0; width:0; height:0;}
+  .track{
+    position:absolute; inset:0; background:#1e2a38; border-radius:22px; cursor:pointer;
+    transition:.2s; border:1px solid var(--line);
+  }
+  .track::before{
+    content:""; position:absolute; width:14px; height:14px; border-radius:50%;
+    left:3px; top:3px; background:var(--dim); transition:.2s;
+  }
+  .switch input:checked + .track{background:rgba(56,189,248,.25); border-color:var(--accent);}
+  .switch input:checked + .track::before{transform:translateX(20px); background:var(--accent);}
+  .readouts{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .ro{
+    background:var(--panel2); border:1px solid var(--line); border-radius:8px; padding:8px 10px;
+  }
+  .ro .k{font-size:9px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim); margin-bottom:3px;}
+  .ro .v{font-size:15px; font-weight:600;}
+  .gaugeCard{padding-bottom:18px;}
+  .gaugeWrap{margin-top:6px;}
+  .gaugeTrack{
+    height:14px; background:#101820; border:1px solid var(--line); border-radius:7px;
+    overflow:hidden; position:relative;
+  }
+  .gaugeFill{
+    height:100%; width:0%; border-radius:6px; transition:width .3s ease;
+    background:linear-gradient(90deg,#f87171,#fbbf24 45%,#34d399);
+    box-shadow:0 0 12px rgba(52,211,153,.35);
+  }
+  .gaugeLabels{display:flex; justify-content:space-between; font-size:9px; color:var(--dim); margin-top:4px;}
+  .effBig{font-size:34px; font-weight:700; margin:4px 0 10px; letter-spacing:-.02em;}
+  button{
+    width:100%; padding:8px; background:transparent; border:1px solid var(--line);
+    border-radius:8px; color:var(--dim); font-family:inherit; font-size:11px;
+    letter-spacing:.1em; cursor:pointer; transition:.15s;
+  }
+  button:hover{border-color:var(--accent); color:var(--accent);}
+  .hint{font-size:10px; color:var(--dim); line-height:1.5; margin-top:10px;}
+  @media (max-width:900px){ .wrap{flex-direction:column;} .side{width:100%;} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>LEV Capture Velocity Simulator</h1>
+  <span>DallaValle centerline equation &middot; drag hood &amp; source</span>
+</header>
+
+<div class="wrap">
+  <div class="canvasPanel">
+    <canvas id="cv" width="960" height="600"></canvas>
+  </div>
+
+  <div class="side">
+
+    <div class="card gaugeCard">
+      <h2>Capture Efficiency (live)</h2>
+      <div class="effBig" id="effBig" style="color:var(--dim)">—</div>
+      <div class="gaugeWrap">
+        <div class="gaugeTrack"><div class="gaugeFill" id="gaugeFill"></div></div>
+        <div class="gaugeLabels"><span>0%</span><span>50%</span><span>100%</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Hood Parameters</h2>
+      <div class="ctl">
+        <label>Face velocity <b><span id="vFaceVal">1.00</span> m/s</b></label>
+        <input type="range" id="vFace" min="0.25" max="3" step="0.05" value="1.0">
+      </div>
+      <div class="ctl">
+        <label>Hood diameter <b><span id="diaVal">0.40</span> m</b></label>
+        <input type="range" id="dia" min="0.2" max="1.2" step="0.02" value="0.4">
+      </div>
+      <div class="toggleRow">
+        <span>Flange <span style="color:var(--dim)" id="flangeHint">(ACGIH: ~1.33&times; v, ~25% less Q)</span></span>
+        <label class="switch"><input type="checkbox" id="flange"><span class="track"></span></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Process Requirement</h2>
+      <div class="ctl" style="margin-bottom:0;">
+        <label>Required capture velocity <b><span id="reqVal">0.50</span> m/s</b></label>
+        <input type="range" id="req" min="0.25" max="1.5" step="0.05" value="0.5">
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Readouts</h2>
+      <div class="readouts">
+        <div class="ro"><div class="k">Face &rarr; Source</div><div class="v" id="roDist">—</div></div>
+        <div class="ro"><div class="k">V @ Source</div><div class="v" id="roV">—</div></div>
+        <div class="ro"><div class="k">Airflow Q</div><div class="v" id="roQ">—</div></div>
+        <div class="ro"><div class="k">Particles</div><div class="v" id="roP">—</div></div>
+      </div>
+      <button id="reset" style="margin-top:12px;">RESET LAYOUT</button>
+      <div class="hint">
+        Cyan particles: local velocity &ge; required.
+        Amber: below required. Green: captured.
+        Dashed rings: capture-velocity contours at the hood face.
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer style="padding:8px 22px;border-top:1px solid var(--line);background:var(--panel2);font-size:11px;color:var(--dim);text-align:center;">
+  Educational visualisation only — simplified DallaValle capture-velocity model, not an engineering or occupational hygiene design tool.
+</footer>
+
+<script>
+(() => {
+"use strict";
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const PPM = 150;                       // pixels per metre
+
+// ---------- state ----------
+const S = {
+  hoodX: 660, hoodY: 300,             // hood face centre (px)
+  srcX: 200, srcY: 420,              // source position (px)
+  vFace: 1.0, dia: 0.40, flange: false, req: 0.5,
+};
+const DEFAULTS = {...S};
+
+// ---------- DOM ----------
+const $ = id => document.getElementById(id);
+function bindSlider(id, fn){ $(id).addEventListener('input', e => fn(+e.target.value)); }
+bindSlider('vFace', v => { S.vFace = v; $('vFaceVal').textContent = v.toFixed(2); });
+bindSlider('dia',   v => { S.dia   = v; $('diaVal').textContent   = v.toFixed(2); });
+bindSlider('req',   v => { S.req   = v; $('reqVal').textContent   = v.toFixed(2); });
+$('flange').addEventListener('change', e => S.flange = e.target.checked);
+$('reset').addEventListener('click', () => {
+  Object.assign(S, DEFAULTS);
+  $('vFace').value = S.vFace; $('vFaceVal').textContent = S.vFace.toFixed(2);
+  $('dia').value = S.dia;     $('diaVal').textContent = S.dia.toFixed(2);
+  $('req').value = S.req;     $('reqVal').textContent = S.req.toFixed(2);
+  $('flange').checked = false;
+});
+
+// ---------- drag ----------
+let drag = null;
+function canvasXY(e){
+  const r = cv.getBoundingClientRect();
+  return { x:(e.clientX - r.left) * (W / r.width), y:(e.clientY - r.top) * (H / r.height) };
+}
+cv.addEventListener('pointerdown', e => {
+  const p = canvasXY(e);
+  const rPx = (S.dia/2) * PPM;
+  if (p.x > S.hoodX - 20 && p.x < S.hoodX + 130 && Math.abs(p.y - S.hoodY) < Math.max(rPx, 24) + 18)
+    drag = 'hood';
+  else if (Math.hypot(p.x - S.srcX, p.y - S.srcY) < 30)
+    drag = 'src';
+  if (drag){ cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; }
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const p = canvasXY(e);
+  if (drag === 'hood'){ S.hoodX = Math.min(W-40, Math.max(120, p.x)); S.hoodY = Math.min(H-40, Math.max(40, p.y)); }
+  else { S.srcX = Math.min(W-30, Math.max(20, p.x)); S.srcY = Math.min(H-30, Math.max(20, p.y)); }
+});
+cv.addEventListener('pointerup', e => { drag = null; cv.style.cursor = 'grab'; });
+
+// ---------- physics helpers ----------
+// FIX 1: b = 10 for BOTH plain and flanged hoods (standard DallaValle).
+// The flange is applied as a multiplicative factor F = 1.33 on velocity,
+// per ACGIH Industrial Ventilation (flanged freestanding hood: ~33% higher
+// capture velocity at the same Q, equivalently ~25% less Q for the same v).
+function hoodGeom(){
+  const A = Math.PI * (S.dia/2)**2;          // face area, m²
+  const Q = S.vFace * A;                    // flow, m³/s
+  const b = 10;                             // DallaValle constant (both cases)
+  const F = S.flange ? 1.33 : 1.0;          // flange factor on velocity
+  return { A, Q, b, F, fx: S.hoodX/PPM, fy: S.hoodY/PPM, r: S.dia/2 };
+}
+// DallaValle axial centreline velocity, m/s at axial distance x (m)
+function axialV(g, x){ return g.F * g.Q / (g.b * x * x + g.A); }
+
+// Induced air-velocity field at point (metres) -> {vx, vy, mag}
+function fieldAt(g, px, py){
+  const dx = px - g.fx;                      // signed axial offset from face plane
+  const dy = py - g.fy;
+  const xAx = Math.max(0.02, -dx);          // distance ahead of face (must be > 0)
+  const r2 = xAx*xAx + 0.55*dy*dy;
+  const mag = g.F * g.Q / (g.b * r2 + g.A);
+  const len = Math.hypot(dx, dy) || 1;
+  return { vx: (-dx/len) * mag, vy: (-dy/len) * mag, mag };
+}
+
+// ---------- particles ----------
+const parts = [];
+const MAXP = 1100;
+let emitAcc = 0;
+const outcomes = [];                        // {t, captured} rolling window
+
+function emit(dt){
+  emitAcc += dt * 55;
+  while (emitAcc >= 1 && parts.length < MAXP){
+    emitAcc--;
+    const a = Math.random() * Math.PI * 2;
+    const sp = 0.15 + Math.random() * 0.35;
+    parts.push({
+      x: S.srcX/PPM + (Math.random()-.5)*0.05,
+      y: S.srcY/PPM + (Math.random()-.5)*0.05,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.25,
+      life: 0, maxLife: 9 + Math.random()*6,
+      seed: Math.random()*1000, state: 0,   // 0 live, 1 captured anim
+      localV: 0
+    });
+  }
+}
+
+// FIX 3: aerodynamic drag — particle velocity relaxes exponentially toward
+// the local air velocity (Stokes drag, response time tau = 1/DRAG_K).
+// Small LEV aerosols have short response times, so tau ~ 0.1-0.2 s keeps
+// them glued to suction streamlines without overshoot/slingshot artifacts.
+const DRAG_K = 8;                          // 1/s  (tau = 0.125 s)
+
+function stepParts(dt, g){
+  const faceXm = g.fx;
+  const relax = 1 - Math.exp(-dt * DRAG_K);   // exact exponential integrator
+  for (let i = parts.length - 1; i >= 0; i--){
+    const p = parts[i];
+    if (p.state === 1){                     // capture animation
+      p.life += dt * 3;
+      if (p.life >= 1) parts.splice(i, 1);
+      continue;
+    }
+    p.life += dt;
+    const f = fieldAt(g, p.x, p.y);
+    p.localV = f.mag;
+
+    // Turbulent gusts + buoyancy treated as components of local air velocity
+    const t = performance.now()/1000 + p.seed;
+    const turb = 0.10 + f.mag * 0.15;
+    const airVx = f.vx + Math.sin(t*3.1 + p.seed) * turb;
+    const airVy = f.vy + Math.cos(t*2.7 + p.seed*1.3) * turb - 0.12;  // -0.12 buoyancy
+
+    // Velocity relaxation toward air velocity (drag), NOT additive acceleration
+    p.vx += (airVx - p.vx) * relax;
+    p.vy += (airVy - p.vy) * relax;
+    // Small stochastic diffusion on top
+    p.vx += (Math.random()-.5) * turb * dt * 2;
+    p.vy += (Math.random()-.5) * turb * dt * 2;
+
+    const prevX = p.x;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+
+    // captured? crossed face plane inside mouth
+    if (prevX < faceXm && p.x >= faceXm && Math.abs(p.y - g.fy) <= g.r){
+      p.state = 1; p.life = 0;
+      outcomes.push({ t: performance.now(), captured: true });
+      continue;
+    }
+    // escaped: right of face plane (past hood) or off canvas
+    const xm = p.x*PPM, ym = p.y*PPM;
+    if (p.x > faceXm + 0.05 || xm < -20 || xm > W+20 || ym < -20 || ym > H+20 || p.life > p.maxLife){
+      if (p.state === 0) outcomes.push({ t: performance.now(), captured: false });
+      parts.splice(i, 1);
+    }
+  }
+  // prune window
+  const cutoff = performance.now() - 6000;
+  while (outcomes.length && outcomes[0].t < cutoff) outcomes.shift();
+}
+
+function efficiency(){
+  if (outcomes.length < 8) return null;
+  let c = 0;
+  for (const o of outcomes) if (o.captured) c++;
+  return (c / outcomes.length) * 100;
+}
+
+// ---------- drawing ----------
+function drawGrid(){
+  ctx.strokeStyle = 'rgba(60,80,105,.15)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += PPM/2){ ctx.moveTo(x,0); ctx.lineTo(x,H); }
+  for (let y = 0; y <= H; y += PPM/2){ ctx.moveTo(0,y); ctx.lineTo(W,y); }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(60,80,105,.30)';
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += PPM){ ctx.moveTo(x,0); ctx.lineTo(x,H); }
+  for (let y = 0; y <= H; y += PPM){ ctx.moveTo(0,y); ctx.lineTo(W,y); }
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(107,124,143,.6)'; ctx.font = '9px monospace';
+  for (let x = PPM; x < W; x += PPM) ctx.fillText((x/PPM)+'m', x+3, H-6);
+}
+
+function drawContours(g){
+  const targets = [
+    { v: 0.50, col: 'rgba(56,189,248,' },
+    { v: 0.25, col: 'rgba(251,191,36,' },
+    { v: 0.10, col: 'rgba(248,113,113,' },
+  ];
+  ctx.setLineDash([5,5]); ctx.lineWidth = 1.2;
+  ctx.font = '9px monospace';
+  for (const t of targets){
+    // FIX 1: flange factor applied to Q here too
+    const reach = Math.sqrt(Math.max(0, (g.F * g.Q / t.v - g.A) / g.b));
+    if (reach <= 0.02) continue;
+    const rp = reach * PPM;
+    ctx.strokeStyle = t.col + '.55)';
+    ctx.beginPath();
+    ctx.arc(S.hoodX, S.hoodY, rp, Math.PI*0.5, Math.PI*1.5);
+    ctx.stroke();
+    ctx.fillStyle = t.col + '.8)';
+    ctx.fillText(t.v.toFixed(2), S.hoodX - rp - 34, S.hoodY - 5);
+  }
+  ctx.setLineDash([]);
+}
+
+function drawHood(g){
+  const rPx = g.r * PPM;
+  const fx = S.hoodX, fy = S.hoodY;
+  // duct body (cone to rect)
+  const ductW = Math.max(30, rPx * 0.7);
+  ctx.fillStyle = '#1d2836'; ctx.strokeStyle = '#3b4d63'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(fx, fy - rPx);
+  ctx.lineTo(fx + 55, fy - ductW/2);
+  ctx.lineTo(fx + 120, fy - ductW/2);
+  ctx.lineTo(fx + 120, fy + ductW/2);
+  ctx.lineTo(fx + 55, fy + ductW/2);
+  ctx.lineTo(fx, fy + rPx);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // hatch lines on duct
+  ctx.strokeStyle = 'rgba(59,77,99,.5)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 1; i < 4; i++){
+    const x = fx + 120 - i*28;
+    ctx.moveTo(x, fy - ductW/2); ctx.lineTo(x, fy + ductW/2);
+  }
+  ctx.stroke();
+  // flange plate
+  if (S.flange){
+    ctx.fillStyle = '#3b4d63';
+    ctx.fillRect(fx - 4, fy - rPx - 12, 8, rPx + 12);
+    ctx.fillRect(fx - 4, fy, 8, rPx + 12);
+  }
+  // mouth glow (suction)
+  const grad = ctx.createLinearGradient(fx, 0, fx - 60, 0);
+  grad.addColorStop(0, 'rgba(56,189,248,.35)');
+  grad.addColorStop(1, 'rgba(56,189,248,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(fx - 60, fy - rPx, 60, rPx*2);
+  // face edge
+  ctx.strokeStyle = S.flange ? '#7dd3fc' : '#38bdf8'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(fx, fy - rPx); ctx.lineTo(fx, fy + rPx); ctx.stroke();
+  // label
+  ctx.fillStyle = '#6b7c8f'; ctx.font = '9px monospace';
+  ctx.fillText(S.flange ? 'FLANGED HOOD' : 'PLAIN HOOD', fx + 40, fy - rPx - 8 < 12 ? fy + rPx + 16 : fy - rPx - 8);
+}
+
+function drawSource(){
+  const x = S.srcX, y = S.srcY;
+  ctx.fillStyle = '#1d2836'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f59e0b'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+  ctx.fillText('SRC', x, y + 3.5);
+  // plume glow
+  const g2 = ctx.createRadialGradient(x, y, 2, x, y, 26);
+  g2.addColorStop(0, 'rgba(245,158,11,.25)'); g2.addColorStop(1, 'rgba(245,158,11,0)');
+  ctx.fillStyle = g2;
+  ctx.beginPath(); ctx.arc(x, y, 26, 0, Math.PI*2); ctx.fill();
+  ctx.textAlign = 'left';
+}
+
+function drawDistance(g){
+  const dist = (S.hoodX - S.srcX) / PPM;
+  ctx.setLineDash([3,6]); ctx.strokeStyle = 'rgba(201,214,227,.35)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(S.srcX, S.srcY - 22); ctx.lineTo(S.hoodX, S.hoodY - (S.dia/2)*PPM - 8); ctx.stroke();
+  ctx.setLineDash([]);
+  const mx = (S.srcX + S.hoodX)/2, my = (S.srcY + S.hoodY)/2 - 26;
+  ctx.fillStyle = 'rgba(201,214,227,.7)'; ctx.font = '10px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('x = ' + dist.toFixed(2) + ' m', mx, my);
+  ctx.textAlign = 'left';
+}
+
+function drawParts(){
+  for (const p of parts){
+    const x = p.x * PPM, y = p.y * PPM;
+    if (p.state === 1){
+      ctx.fillStyle = 'rgba(52,211,153,' + (1 - p.life) + ')';
+      ctx.beginPath(); ctx.arc(x, y, 2.5 * (1 - p.life*0.6), 0, Math.PI*2); ctx.fill();
+      continue;
+    }
+    ctx.fillStyle = p.localV >= S.req ? 'rgba(56,189,248,.85)' : 'rgba(251,191,36,.8)';
+    ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI*2); ctx.fill();
+  }
+}
+
+// ---------- UI update ----------
+let uiClock = 0;
+function updateUI(g){
+  uiClock++;
+  if (uiClock % 6 !== 0) return;   // throttle DOM writes
+  const dist = (S.hoodX - S.srcX) / PPM;
+  // FIX 2: evaluate the field at the source's actual position so
+  // off-centerline (vertical) offset is included in the readout,
+  // matching the particle field exactly.
+  const vSrc = fieldAt(g, S.srcX/PPM, S.srcY/PPM).mag;
+  $('roDist').textContent = dist.toFixed(2) + ' m';
+  const roV = $('roV');
+  roV.textContent = vSrc.toFixed(2) + ' m/s';
+  roV.style.color = vSrc >= S.req ? 'var(--green)' : (vSrc >= S.req*0.5 ? 'var(--amber)' : 'var(--red)');
+  $('roQ').textContent = Math.round(g.Q * 3600) + ' m³/h';
+  $('roP').textContent = parts.length;
+  const eff = efficiency();
+  const eb = $('effBig'), gf = $('gaugeFill');
+  if (eff === null){ eb.textContent = '—'; eb.style.color = 'var(--dim)'; gf.style.width = '0%'; }
+  else {
+    eb.textContent = eff.toFixed(1) + '%';
+    eb.style.color = eff >= 90 ? 'var(--green)' : eff >= 60 ? 'var(--amber)' : 'var(--red)';
+    gf.style.width = eff + '%';
+  }
+}
+
+// ---------- main loop ----------
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const g = hoodGeom();
+  emit(dt);
+  stepParts(dt, g);
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0a0e13'; ctx.fillRect(0, 0, W, H);
+  drawGrid();
+  drawContours(g);
+  drawDistance(g);
+  drawHood(g);
+  drawSource();
+  drawParts();
+  updateUI(g);
+
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

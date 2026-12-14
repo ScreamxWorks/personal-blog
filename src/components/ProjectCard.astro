@@ -1,0 +1,144 @@
+---
+interface Props {
+  slug: string;
+  title: string;
+  summary: string;
+  category: 'flagship' | 'lab' | 'experiment';
+  status: 'live' | 'in-progress' | 'planned';
+  stack: string[];
+  demoUrl?: string;
+}
+
+const { slug, title, summary, category, status, stack, demoUrl } = Astro.props;
+
+const categoryLabel: Record<Props['category'], string> = {
+  flagship: 'Flagship',
+  lab: 'Hobby Lab',
+  experiment: 'Experiment',
+};
+
+const statusLabel: Record<Props['status'], string> = {
+  live: 'Live',
+  'in-progress': 'In Progress',
+  planned: 'Planned',
+};
+---
+
+<article class="project-card">
+  <div class="meta-row">
+    <span class="kind">{categoryLabel[category]}</span>
+    <span>{statusLabel[status]}</span>
+  </div>
+
+  <h3>
+    <a class="card-title-link" href={`/projects/${slug}`}>{title}</a>
+  </h3>
+
+  <p>{summary}</p>
+
+  <div class="card-bottom">
+    <div class="tag-row">
+      {stack.map((item) => <span class="tag">{item}</span>)}
+    </div>
+
+    <div class="card-actions">
+      <a class="action-link" href={`/projects/${slug}`}>Read notes →</a>
+      {
+        demoUrl && (
+          <a class="action-link demo-link" href={demoUrl} target="_blank" rel="noopener noreferrer">
+            Launch demo ↗
+          </a>
+        )
+      }
+    </div>
+  </div>
+</article>
+
+<style>
+  .project-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color 140ms ease;
+  }
+
+  .project-card:hover {
+    border-color: var(--border-strong);
+  }
+
+  .meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    color: var(--text-faint);
+  }
+
+  .kind {
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.12rem;
+    font-weight: 600;
+    line-height: 1.32;
+    letter-spacing: -0.015em;
+  }
+
+  .card-title-link {
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .card-title-link:hover {
+    color: var(--accent);
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    line-height: 1.58;
+  }
+
+  .card-bottom {
+    margin-top: auto;
+    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+  }
+
+  .action-link {
+    text-decoration: none;
+    color: var(--text-muted);
+  }
+
+  .action-link:hover {
+    color: var(--accent);
+  }
+
+  .demo-link {
+    color: var(--accent);
+    font-weight: 500;
+  }
+</style>

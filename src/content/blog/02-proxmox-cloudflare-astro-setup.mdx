@@ -1,0 +1,58 @@
+---
+title: "Self-Hosting an Astro Site on Proxmox with Caddy and Cloudflare Tunnel"
+description: "How this website builds into static HTML inside a multi-stage Docker container and serves on ~15 MB of RAM behind Cloudflare Tunnel with zero open home ports."
+pubDate: 2026-12-12
+track: "Homelab"
+tags: ["proxmox", "docker", "caddy", "cloudflare-tunnel", "astro"]
+draft: true
+---
+
+One of the nicest perks of running a Proxmox homelab is owning your own corner of the internet without paying for bloated hosting or exposing your home IP to the world.
+
+This site is built with **Astro**, compiled into pure static HTML/CSS/JS inside a multi-stage Docker image, served by **Caddy**, and published through a **Cloudflare Tunnel**—with zero open inbound ports on my router.
+
+## Why static Astro + Caddy?
+
+For a personal digital workshop—projects, writing, interactive browser experiments, and hobby pages—a server-side runtime on every page load is unnecessary complexity.
+
+* **Fast and zero-bloat:** Every route builds ahead of time, fonts are self-hosted via `@fontsource`, and there are zero third-party tracking scripts.
+* **Tiny memory footprint:** Once the build stage finishes, Node.js is discarded completely. Only the compiled `dist/` directory lands inside `caddy:2-alpine`, sipping roughly 15 MB of RAM.
+* **Domain portability:** Internal links use root-relative paths and `SITE_URL` is injected at build time, so moving from `ninjatv.stream` to a dedicated `.dev` domain later is a one-line change.
+
+## The request path
+
+```text
+Internet
+  └── Cloudflare Tunnel (TLS + WAF)
+        ├── ninjatv.stream        → Astro Static Site (Caddy :8080, ~15 MB RAM)
+        └── demo.ninjatv.stream   → Future Flagship App Sandbox (:8081)
+```
+
+Because Cloudflare Tunnel handles public TLS termination, Caddy runs with `auto_https off` and `admin off` on unprivileged port `8080`. That makes it effortless to lock down the container in `docker-compose.yml`:
+
+```yaml
+services:
+  site:
+    build: .
+    user: "1000:1000"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+    ports:
+      - "127.0.0.1:8080:8080"
+```
+
+## Multi-repo hosting on one Docker LXC
+
+Keeping each project in its own independent GitHub repository keeps things tidy without monorepo bloat. On the Proxmox Docker host, each live web app simply gets its own folder, its own container, and its own internal port (`:8080`, `:8081`, and so on). A single `cloudflared` tunnel routes subdomains cleanly to whichever container owns that app.
+
+Deploying an update to this site stays boring by design:
+
+```bash
+cd ~/personal-blog && git pull && docker compose up -d --build
+```
+
+No Kubernetes, no mystery managed platform lock-in, and easy to verify end-to-end on a laptop before pushing to GitHub.

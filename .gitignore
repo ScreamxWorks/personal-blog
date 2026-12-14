@@ -1,0 +1,18 @@
+# Build output & Astro cache
+dist/
+.astro/
+
+# Dependencies
+node_modules/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Temporary & OS files
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+_phase0/

@@ -1,0 +1,62 @@
+---
+title: "Building with AI Systematically (Without Hallucinated Math)"
+description: "Why I isolate deterministic business logic from AI tooling and LLMs — and how a few boring engineering boundaries make AI-assisted building genuinely fun."
+pubDate: 2026-12-13
+track: "Building & AI"
+tags: ["ai-workflows", "python", "architecture", "local-first"]
+draft: true
+---
+
+Building software with AI coding assistants is the most fun I've had at a keyboard in years—provided you put guardrails in the right places. Without clear boundaries, AI happily blurs concerns together: mixing database queries into calculation helpers, slipping subtle rounding bugs into duration math, or inventing answers when it should have queried verified state.
+
+Here is the simple rulebook I use across my personal projects, from weekend browser simulators to local-first Python apps.
+
+## 1. Put deterministic logic behind a hard wall
+
+Whenever a program calculates something that actually matters—timesheet rollups, overlapping time-entry resolution, physics capture-velocity contours, or hockey player statistics—none of that math should touch HTTP handlers, ORM models, or an LLM.
+
+In my upcoming local-first project and time tracker, every calculation lives inside a pure Python `engine/` package. Instead of relying on discipline alone, an automated AST test checks every file under `engine/` in CI and fails the build if it imports FastAPI, SQLAlchemy, network clients, or AI SDKs:
+
+```python
+# engine/rollups.py — pure deterministic calculation, zero I/O
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+
+@dataclass(frozen=True)
+class TimeBlock:
+    project: str
+    started_at: datetime
+    ended_at: datetime
+
+def total_hours_by_project(blocks: list[TimeBlock]) -> dict[str, Decimal]:
+    totals: dict[str, Decimal] = {}
+    for block in blocks:
+        if block.ended_at <= block.started_at:
+            continue
+        seconds = Decimal(int((block.ended_at - block.started_at).total_seconds()))
+        hours = (seconds / Decimal(3600)).quantize(Decimal("0.01"))
+        totals[block.project] = totals.get(block.project, Decimal("0.00")) + hours
+    return totals
+```
+
+This does two useful things at once:
+
+* **Unit tests run in milliseconds** with synthetic fixtures and zero database setup.
+* **AI coding tools perform dramatically better** because each function has explicit inputs, explicit outputs, and zero hidden side effects.
+
+## 2. Pair local LLMs with honest UX
+
+Running open-weight models locally on my Proxmox server via `llama.cpp` is great for drafting, summarising, and helping friends and family explore AI privately without cloud subscriptions.
+
+The boundary is simple:
+
+> Let pure Python compute the numbers and enforce invariants. Let local models handle plain-English explanation, drafting, and summarisation—behind an interface that stays honest about queues, latency, and uncertainty.
+
+## 3. Plan before prompting, verify after building
+
+The biggest multiplier in AI-assisted building isn't a clever prompt—it's shortening the feedback loop with concrete checks:
+
+* **Explore visually before committing** (just like Phase 0 of this site, where side-by-side HTML mockups beat abstract CSS theory).
+* **Keep schemas strict** (Astro Content Collections with Zod, pytest + AST boundary checks in Python, strict TypeScript).
+* **Ship small, self-contained slices** so every commit leaves the repo buildable, testable, and easy to pick back up after a busy week.

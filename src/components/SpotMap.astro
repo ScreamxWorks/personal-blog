@@ -1,0 +1,426 @@
+---
+export interface Spot {
+  id: string;
+  name: string;
+  region: string;
+  type: 'surf' | 'snow' | 'wake';
+  lat: number;
+  lon: number;
+  notes: string;
+}
+
+interface Props {
+  spots: Spot[];
+}
+
+const { spots } = Astro.props;
+const firstSpot = spots[0];
+---
+
+<div class="spot-map-wrapper">
+  <div class="map-controls" role="group" aria-label="Filter spots by activity">
+    <button class="filter-chip is-active" data-spot-type="all" aria-pressed="true" type="button">
+      All spots ({spots.length})
+    </button>
+    <button class="filter-chip" data-spot-type="surf" aria-pressed="false" type="button">
+      <span class="dot dot-surf" aria-hidden="true"></span>Surf
+    </button>
+    <button class="filter-chip" data-spot-type="snow" aria-pressed="false" type="button">
+      <span class="dot dot-snow" aria-hidden="true"></span>Snow
+    </button>
+    <button class="filter-chip" data-spot-type="wake" aria-pressed="false" type="button">
+      <span class="dot dot-wake" aria-hidden="true"></span>Wake
+    </button>
+  </div>
+
+  <div class="map-shell">
+    <div class="map-frame">
+      <div
+        id="spot-map"
+        class="leaflet-mount"
+        aria-label="Interactive map of favourite WA and NZ surf, snow, and wakeboard spots"
+      >
+      </div>
+    </div>
+
+    <aside class="spot-detail" aria-live="polite">
+      <div>
+        <span class="spot-coords" id="spot-coords">
+          {firstSpot ? `${Math.abs(firstSpot.lat).toFixed(2)}°S, ${firstSpot.lon.toFixed(2)}°E · ${firstSpot.type.toUpperCase()}` : ''}
+        </span>
+        <h3 id="spot-name">{firstSpot?.name}</h3>
+        <p class="spot-region" id="spot-region">{firstSpot?.region}</p>
+        <p class="spot-notes" id="spot-notes">{firstSpot?.notes}</p>
+      </div>
+
+      <div class="spot-list" role="group" aria-label="Jump to spot">
+        {
+          spots.map((spot, idx) => (
+            <button
+              class:list={['spot-chip', { 'is-selected': idx === 0 }]}
+              data-spot-id={spot.id}
+              data-spot-category={spot.type}
+              type="button"
+            >
+              {spot.name}
+            </button>
+          ))
+        }
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script type="application/json" id="spots-json" set:html={JSON.stringify(spots)} />
+
+<script>
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
+
+  interface Spot {
+    id: string;
+    name: string;
+    region: string;
+    type: 'surf' | 'snow' | 'wake';
+    lat: number;
+    lon: number;
+    notes: string;
+  }
+
+  const dataEl = document.getElementById('spots-json');
+  const mapEl = document.getElementById('spot-map');
+  if (dataEl && mapEl) {
+    const spots: Spot[] = JSON.parse(dataEl.textContent || '[]');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const map = L.map(mapEl, {
+      center: [-37.5, 144.0],
+      zoom: 4,
+      scrollWheelZoom: false,
+      attributionControl: true,
+    });
+
+    const LIGHT_TILES = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+    const DARK_TILES = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+    const ATTRIBUTION = '&copy; OpenStreetMap contributors &copy; CARTO';
+
+    let tileLayer: L.TileLayer | null = null;
+
+    function getCssVar(name: string, fallback: string): string {
+      const val = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return val || fallback;
+    }
+
+    function pinColor(type: Spot['type']): string {
+      if (type === 'surf') return getCssVar('--pin-surf', '#2C6E7F');
+      if (type === 'snow') return getCssVar('--pin-snow', '#4E5E82');
+      return getCssVar('--pin-wake', '#A94220');
+    }
+
+    function syncTiles(theme: string) {
+      if (tileLayer) {
+        map.removeLayer(tileLayer);
+      }
+      tileLayer = L.tileLayer(theme === 'dark' ? DARK_TILES : LIGHT_TILES, {
+        attribution: ATTRIBUTION,
+        subdomains: 'abcd',
+        maxZoom: 18,
+      }).addTo(map);
+    }
+
+    const markers = new Map<string, L.CircleMarker>();
+    const spotById = new Map<string, Spot>();
+    let selectedId = spots[0]?.id ?? '';
+
+    const coordsEl = document.getElementById('spot-coords');
+    const nameEl = document.getElementById('spot-name');
+    const regionEl = document.getElementById('spot-region');
+    const notesEl = document.getElementById('spot-notes');
+    const spotChips = document.querySelectorAll<HTMLButtonElement>('[data-spot-id]');
+    const filterChips = document.querySelectorAll<HTMLButtonElement>('[data-spot-type]');
+
+    function restyleMarkers() {
+      const ink = getCssVar('--text', '#1F1C18');
+      markers.forEach((marker, id) => {
+        const spot = spotById.get(id);
+        if (!spot) return;
+        const isSelected = id === selectedId;
+        const color = pinColor(spot.type);
+        marker.setStyle({
+          radius: isSelected ? 9 : 7,
+          fillColor: color,
+          fillOpacity: 0.92,
+          color: isSelected ? ink : color,
+          weight: isSelected ? 2.5 : 1.5,
+        });
+      });
+    }
+
+    function selectSpot(id: string, focusMap = true) {
+      const spot = spotById.get(id);
+      if (!spot) return;
+      selectedId = id;
+
+      if (coordsEl) {
+        const ns = spot.lat < 0 ? 'S' : 'N';
+        const ew = spot.lon < 0 ? 'W' : 'E';
+        coordsEl.textContent = `${Math.abs(spot.lat).toFixed(2)}°${ns}, ${Math.abs(spot.lon).toFixed(2)}°${ew} · ${spot.type.toUpperCase()}`;
+      }
+      if (nameEl) nameEl.textContent = spot.name;
+      if (regionEl) regionEl.textContent = spot.region;
+      if (notesEl) notesEl.textContent = spot.notes;
+
+      spotChips.forEach((chip) => {
+        chip.classList.toggle('is-selected', chip.dataset.spotId === id);
+      });
+
+      restyleMarkers();
+
+      if (focusMap) {
+        map.setView([spot.lat, spot.lon], Math.max(map.getZoom(), 7), {
+          animate: !reducedMotion,
+          duration: 0.45,
+        });
+      }
+    }
+
+    spots.forEach((spot) => {
+      spotById.set(spot.id, spot);
+      const marker = L.circleMarker([spot.lat, spot.lon], {
+        radius: 7,
+        fillColor: pinColor(spot.type),
+        fillOpacity: 0.92,
+        color: pinColor(spot.type),
+        weight: 1.5,
+      })
+        .bindTooltip(spot.name, { direction: 'top', offset: [0, -6] })
+        .addTo(map);
+
+      marker.on('click', () => selectSpot(spot.id, true));
+      markers.set(spot.id, marker);
+    });
+
+    spotChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        if (chip.dataset.spotId) selectSpot(chip.dataset.spotId, true);
+      });
+    });
+
+    filterChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const type = chip.dataset.spotType || 'all';
+        filterChips.forEach((c) => {
+          const active = c === chip;
+          c.classList.toggle('is-active', active);
+          c.setAttribute('aria-pressed', String(active));
+        });
+
+        const visibleCoords: L.LatLngExpression[] = [];
+        spots.forEach((spot) => {
+          const marker = markers.get(spot.id);
+          const show = type === 'all' || spot.type === type;
+          if (marker) {
+            if (show && !map.hasLayer(marker)) marker.addTo(map);
+            if (!show && map.hasLayer(marker)) map.removeLayer(marker);
+          }
+          if (show) visibleCoords.push([spot.lat, spot.lon]);
+        });
+
+        spotChips.forEach((sc) => {
+          const show = type === 'all' || sc.dataset.spotCategory === type;
+          sc.hidden = !show;
+        });
+
+        if (visibleCoords.length > 0) {
+          map.fitBounds(L.latLngBounds(visibleCoords).pad(0.25), {
+            maxZoom: 8,
+            animate: !reducedMotion,
+          });
+        }
+      });
+    });
+
+    const initialTheme = document.documentElement.dataset.theme || 'light';
+    syncTiles(initialTheme);
+    restyleMarkers();
+
+    if (spots.length > 0) {
+      map.fitBounds(
+        L.latLngBounds(spots.map((s) => [s.lat, s.lon] as L.LatLngExpression)).pad(0.18),
+        { maxZoom: 6, animate: false }
+      );
+      selectSpot(spots[0].id, false);
+    }
+
+    window.addEventListener('theme-change', (e: Event) => {
+      const theme = (e as CustomEvent<{ theme: string }>).detail?.theme || 'light';
+      syncTiles(theme);
+      restyleMarkers();
+    });
+  }
+</script>
+
+<style>
+  .map-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .filter-chip {
+    appearance: none;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-size: 0.86rem;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .filter-chip:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  .filter-chip.is-active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .dot-surf {
+    background: var(--pin-surf);
+  }
+
+  .dot-snow {
+    background: var(--pin-snow);
+  }
+
+  .dot-wake {
+    background: var(--pin-wake);
+  }
+
+  .map-shell {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 18px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    align-items: stretch;
+  }
+
+  .map-frame {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--map-water);
+    min-height: 360px;
+  }
+
+  .leaflet-mount {
+    width: 100%;
+    height: 100%;
+    min-height: 360px;
+    z-index: 1;
+  }
+
+  .spot-detail {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 4px 2px;
+  }
+
+  .spot-coords {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .spot-detail h3 {
+    margin: 0 0 2px;
+    font-family: var(--font-display);
+    font-size: 1.22rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .spot-region {
+    margin: 0 0 10px;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--text-faint);
+  }
+
+  .spot-notes {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .spot-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .spot-chip {
+    appearance: none;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 4px 9px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+
+  .spot-chip:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+
+  .spot-chip.is-selected {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 500;
+  }
+
+  .spot-chip[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 780px) {
+    .map-shell {
+      grid-template-columns: 1fr;
+    }
+
+    .map-frame,
+    .leaflet-mount {
+      min-height: 300px;
+    }
+  }
+</style>

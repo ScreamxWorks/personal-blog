@@ -1,0 +1,32 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Page Not Found" description="That page doesn't exist in this workshop.">
+  <section class="not-found">
+    <p class="eyebrow">404 · Not found</p>
+    <h1 class="page-title">Nothing lives at that route.</h1>
+    <p class="page-lead">
+      The link may have moved, or it hasn't been built yet. Head back to the workbench or browse
+      the projects and writing indexes.
+    </p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/">Back home</a>
+      <a class="btn" href="/projects">Projects</a>
+      <a class="btn" href="/blog">Blog</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .not-found {
+    padding: 28px 0;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 26px;
+  }
+</style>

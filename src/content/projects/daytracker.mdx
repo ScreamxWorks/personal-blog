@@ -1,0 +1,20 @@
+---
+title: "DayTracker — Local-First Project & Time Tracker"
+summary: "Local-first work project, task, and time-tracking web app built for 1-click task switching, forgotten-timer recovery, and effortless weekly timesheet rollups."
+category: "flagship"
+status: "in-progress"
+stack: ["Python", "FastAPI", "SQLAlchemy", "SQLite", "Docker"]
+featured: true
+order: 4
+---
+
+## Problem Statement
+
+Tracking time across multiple concurrent work projects shouldn't feel like a second job. Most enterprise trackers bury simple actions under cluttered menus and make reconstructing a week's timesheet painful whenever you forget to hit stop before a meeting.
+
+**DayTracker** (**Phase 1B**, in its own dedicated repository) focuses on low-friction daily execution:
+
+* **Local-first and private by default:** Single Docker container, portable SQLite database (with a clean PostgreSQL path), zero cloud lock-in, full ownership of work logs.
+* **Deterministic time engine:** All duration math, overlap handling, and project/timesheet rollups live inside an **AST-enforced pure Python `engine/`** isolated from HTTP and ORM layers.
+* **"On My Plate Today" focus view:** 1-click project/task timer switching, fast manual block entry, and gentle trim/split recovery when a timer runs past a meeting.
+* **Clean timesheet exports:** Instant daily and weekly rollups grouped by project or category with clean CSV and Markdown exports.

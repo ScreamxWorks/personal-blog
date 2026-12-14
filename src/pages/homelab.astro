@@ -1,0 +1,147 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Homelab"
+  description="Proxmox VE topology, Docker and Cloudflare Tunnel ingress, container hardening, and offline local AI setup."
+>
+  <header>
+    <p class="eyebrow">Self-hosted infrastructure · Zero open home ports</p>
+    <h1 class="page-title">Homelab &amp; Local AI</h1>
+    <p class="page-lead">
+      This website runs on my own Proxmox server behind a Cloudflare Tunnel. No private LAN IPs or
+      secrets are ever committed—just the public architecture, container hardening choices, and
+      lessons learned.
+    </p>
+  </header>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">Public Edge &amp; Container Topology</h2>
+    </div>
+
+    <div class="homelab-grid">
+      <div class="panel-box">
+        <h3>Ingress Path</h3>
+        <pre class="topology-pre"><code>Internet
+  └── Cloudflare Tunnel (TLS + WAF)
+        ├── <strong>ninjatv.stream</strong>       → Astro + Caddy (~15 MB RAM, :8080)
+        ├── <strong>demo.ninjatv.stream</strong>  → DayTracker Synthetic Sandbox (Phase 1B)
+        ├── <strong>hub.ninjatv.stream</strong>   → Private Family Hub via Cloudflare Access
+        ├── <strong>hockey.ninjatv.stream</strong> → NZIHL Stats Explorer (Phase 3)
+        └── <strong>/status.json</strong>         → Sanitized Homelab Health (Phase 4)</code></pre>
+      </div>
+
+      <div class="panel-box">
+        <h3>Stack Snapshot</h3>
+        <dl class="spec-kv">
+          <dt>Hypervisor</dt>
+          <dd>Proxmox VE hosting isolated Docker LXCs</dd>
+          <dt>Web Edge</dt>
+          <dd>Caddy 2 Alpine — non-root, read-only rootfs, zero capabilities</dd>
+          <dt>Ingress</dt>
+          <dd>Cloudflare Tunnel (`cloudflared`) with zero inbound router ports</dd>
+          <dt>Local AI</dt>
+          <dd><code>llama.cpp</code> server running open-weight models locally on LAN</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">Design Principles</h2>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel-box">
+        <h3>Boring, Reproducible Containers</h3>
+        <p class="panel-copy">
+          Every public web service lives in its own repository with a multi-stage
+          <code>Dockerfile</code> and minimal <code>docker-compose.yml</code>. Static sites drop
+          Node.js completely at build time so the running container holds only Caddy and static
+          files.
+        </p>
+      </div>
+
+      <div class="panel-box">
+        <h3>Private Family Services &amp; Local AI</h3>
+        <p class="panel-copy">
+          Self-hosted media (Jellyfin, Seerr) and local <code>llama.cpp</code> inference stay
+          strictly separated from the public website—gated behind Cloudflare Access rather than
+          exposed openly.
+        </p>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top: 22px;">
+      <strong>Coming in Phase 4:</strong> This page will gain a live sanitized health pill powered
+      by the <em>Homelab &amp; Game-Server Control Deck</em>, verifying container security hygiene,
+      backup restore drills, and service health without exposing private LAN details.
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .homelab-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 18px;
+  }
+
+  .topology-pre {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.68;
+    color: var(--text-muted);
+    overflow-x: auto;
+  }
+
+  .topology-pre strong {
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .spec-kv {
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 9px 16px;
+    font-size: 0.92rem;
+  }
+
+  .spec-kv dt {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-faint);
+    padding-top: 3px;
+  }
+
+  .spec-kv dd {
+    margin: 0;
+    color: var(--text);
+  }
+
+  .panel-copy {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    line-height: 1.62;
+  }
+
+  .panel-copy code {
+    font-family: var(--font-mono);
+    font-size: 0.84em;
+    background: var(--code-bg);
+    padding: 2px 5px;
+    border-radius: 4px;
+  }
+
+  @media (max-width: 740px) {
+    .homelab-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
