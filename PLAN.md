@@ -1,7 +1,7 @@
 # Personal Website, Digital Workshop & Open-Source Portfolio Plan
 
 **Created:** 2026-12-13  
-**Hosting & Domain:** Self-hosted on Proxmox homelab behind Cloudflare Tunnel (`ninjatv.stream`, with an easy zero-refactor path to alias a personal `.dev` domain later)  
+**Hosting & Domain:** Self-hosted on Proxmox homelab behind Cloudflare Tunnel — public portfolio & projects on **`roons.dev`**, private friends-and-family services separated behind Cloudflare Access.  
 **Purpose:** A real-name, career-friendly personal digital workshop—built to educate both myself and others (explaining technical ideas clearly enough that a non-technical reader like my dad can follow along), share open-source tools and interactive science labs, and stay crisp enough to link on a CV or LinkedIn.
 
 ---
@@ -12,11 +12,11 @@ Keep each major project in its own independent, public (MIT-licensed) GitHub rep
 
 | Repo | Role | Stack | Hosting |
 | :--- | :--- | :--- | :--- |
-| **`Personal Blog` (this repo)** | Personal website, project showcase, 4-track blog, hobby hub & embedded browser science/systems labs | Astro (Markdown/MDX static build) + Caddy in Docker | Proxmox + Cloudflare Tunnel (`ninjatv.stream`) |
-| **Flagship #1 — `DayTracker`** *(sibling repo, Phase 1B)* | Local-first work project, task & time-tracking web app built for low-friction daily focus and effortless timesheet rollups | FastAPI + SQLAlchemy/Alembic + SQLite-first (Postgres-ready) + pure Python `engine/` + lightweight web UI | Local Docker + optional synthetic demo (`demo.ninjatv.stream`) |
+| **`Personal Blog` (this repo)** | Personal website, project showcase, 4-track blog, hobby hub & embedded browser science/systems labs | Astro (Markdown/MDX static build) + Caddy in Docker | Proxmox + Cloudflare Tunnel (`roons.dev`) |
+| **Flagship #1 — `DayTracker`** *(sibling repo, Phase 1B)* | Local-first work project, task & time-tracking web app built for low-friction daily focus and effortless timesheet rollups | FastAPI + SQLAlchemy/Alembic + SQLite-first (Postgres-ready) + pure Python `engine/` + lightweight web UI | Local Docker + optional synthetic demo (`demo.roons.dev`) |
 | **Flagship #2 — Friends & Family Local AI Portal + Home Hub** *(sibling repo, Phase 2)* | Approachable, jargon-free family chat interface for the Proxmox `llama.cpp` server + private media/services hub (Jellyfin, Seerr, Local AI) | Lightweight Python/TS web app talking to `llama.cpp` OpenAI-compatible API + Caddy/Cloudflare Access | Proxmox + Cloudflare Access (`hub.ninjatv.stream` / `ai.ninjatv.stream`) |
-| **Flagship #3 — NZIHL & Ice Hockey Stats Explorer** *(sibling repo, Phase 3)* | Public data pipeline & interactive visual stats explorer for NZIHL & Ice Blacks history (team eras, skater/goalie comparisons) | Python data pipeline (SQLite/JSON) + interactive static/web explorer | Proxmox + Cloudflare Tunnel (`hockey.ninjatv.stream`) |
-| **Flagship #4 — Homelab & Game-Server Control Deck** *(sibling repo, Phase 4)* | Proxmox/Docker service health, Compose hygiene, backup verification, `llama.cpp` status & on-demand dedicated game server launcher | Python API/CLI + web control deck + sanitized health JSON | Proxmox homelab → feeds live status badge on `ninjatv.stream` |
+| **Flagship #3 — NZIHL & Ice Hockey Stats Explorer** *(sibling repo, Phase 3)* | Public data pipeline & interactive visual stats explorer for NZIHL & Ice Blacks history (team eras, skater/goalie comparisons) | Python data pipeline (SQLite/JSON) + interactive static/web explorer | Proxmox + Cloudflare Tunnel (`hockey.roons.dev`) |
+| **Flagship #4 — Homelab & Game-Server Control Deck** *(sibling repo, Phase 4)* | Proxmox/Docker service health, Compose hygiene, backup verification, `llama.cpp` status & on-demand dedicated game server launcher | Python API/CLI + web control deck + sanitized health JSON | Proxmox homelab → feeds live status badge on `roons.dev` |
 
 ---
 
@@ -163,11 +163,11 @@ Keep each major project in its own independent, public (MIT-licensed) GitHub rep
 ```text
 Internet
   └── Cloudflare Tunnel (TLS + WAF)
-        ├── ninjatv.stream              → Astro Static Site Container (Caddy, ~15 MB RAM, :8080)
-        ├── demo.ninjatv.stream         → DayTracker Synthetic Sandbox (Phase 1B)
+        ├── roons.dev                   → Astro Static Site Container (Caddy, ~11 MB RAM, :8080)
+        ├── demo.roons.dev              → DayTracker Synthetic Sandbox (Phase 1B)
+        ├── hockey.roons.dev            → NZIHL & Ice Hockey Stats Explorer (Phase 3)
         ├── hub.ninjatv.stream          → Private Friends & Family Hub behind Cloudflare Access
         │                                 (Jellyfin · Seerr · Family llama.cpp AI · Guides)
-        ├── hockey.ninjatv.stream       → NZIHL & Ice Hockey Stats Explorer (Phase 3)
         └── (Phase 4) /status.json      → Sanitized Homelab Health JSON served via Caddy
 ```
 
@@ -190,7 +190,7 @@ Internet
      ```
   3. **Cut over Cloudflare Tunnel (Zero Trust dashboard → Networks → Tunnels → Public Hostnames):**
      * Remove or disable the retiring `hygieneapp.ninjatv.stream` route.
-     * Add/update `ninjatv.stream` (and optionally `www.ninjatv.stream`) → Service: `HTTP`, URL: `localhost:8080` (or `127.0.0.1:8080` if `cloudflared` runs on the same LXC, or `<lxc-ip>:8080` if `cloudflared` runs elsewhere—note: if `cloudflared` runs on a different host, bind `${SITE_BIND:-0.0.0.0}:8080:8080` in `.env`).
+     * Add/update `roons.dev` (and optionally `www.roons.dev`) → Service: `HTTP`, URL: `127.0.0.1:8080`.
   4. **Ongoing updates:**
      ```bash
      cd ~/personal-blog && git pull && docker compose up -d --build
@@ -290,7 +290,7 @@ Managing multiple concurrent work projects and accurately tracking time is surpr
 * [x] **Locked Design Spec & CSS custom-property tokens** in Section 2 above and cleaned up temporary `_phase0/` mockups.
 
 ### Phase 1A — Immediate Win (Weeks 1–2): Ship the Personal Site Live on Proxmox
-*Goal: Get the site live at `ninjatv.stream` with real content and zero unfinished placeholder pages.*
+*Goal: Get the site live at `roons.dev` with real content and zero unfinished placeholder pages.*
 * [x] Scaffold Astro project implementing the Phase 0 design tokens in `src/styles/global.css`, with typed Content Collections, responsive layout, and CI build check.
 * [x] Move existing standalone experiments into `public/experiments/` (`neon-asteroids-game.html` and `lev-sim.html` with educational disclaimer) and build **LSPR & HAMR Plasmonics Simulator** (`lspr-hamr-sim.html`), featuring all three on `/projects`.
 * [x] Build `/off-the-clock` with initial `spots.json` (interactive Leaflet map), `sport-timeline.json`, and `gaming.json`, plus static `/homelab` and `/about` pages.
@@ -302,7 +302,7 @@ Managing multiple concurrent work projects and accurately tracking time is surpr
 * Initialize FastAPI + SQLAlchemy + Alembic + SQLite + Docker skeleton with an **AST-enforced pure `engine/` boundary** and GitHub Actions pytest CI.
 * Build the **Today / Active Focus** board: 1-click project/task timer switching, quick manual block entry, forgotten-timer trim/split helper, and lightweight project/task notes.
 * Build deterministic **Weekly Timesheet & Project Rollups** with clean CSV/Markdown export.
-* Deploy an optional synthetic live demo (`demo.ninjatv.stream`) and publish an architecture case study on `Personal Blog` under `/projects/daytracker`.
+* Deploy an optional synthetic live demo (`demo.roons.dev`) and publish an architecture case study on `Personal Blog` under `/projects/daytracker`.
 
 ### Phase 2 — Medium-Term (Months 2–3): Flagship #2 (Friends & Family Local AI + Hub) & Signature Science/Systems Labs
 * **Flagship #2 — Friends & Family Local AI Portal + Private Hub (`hub.ninjatv.stream`):**
@@ -321,7 +321,7 @@ Managing multiple concurrent work projects and accurately tracking time is surpr
 * **Focus Micro-Tools (`/tools`):** Zero-login static focus timer & "2-minute starter" unblocker embedded in Astro (unlocking the `/tools` nav link).
 
 ### Phase 3 — Long-Term (Months 4–6): Flagship #3 — NZIHL & Ice Hockey Stats Explorer
-* **Flagship #3 — NZIHL & Ice Hockey Analytics Explorer (New Sibling Repo + `hockey.ninjatv.stream`):**
+* **Flagship #3 — NZIHL & Ice Hockey Analytics Explorer (New Sibling Repo + `hockey.roons.dev`):**
   * Deterministic Python ingestion pipeline parsing public NZIHL / IIHF box scores and tournament archives into a clean, queryable SQLite/JSON dataset with automated fixture tests.
   * Interactive visual stats explorer showcasing team eras, season trajectories, skater/goalie comparisons, and historical archives.
   * Publish a deep-dive write-up under `/projects/nzihl-stats-explorer` and a companion `Life & Sport` blog post.
@@ -330,7 +330,7 @@ Managing multiple concurrent work projects and accurately tracking time is surpr
 * **Flagship #4 — Homelab & Game-Server Control Deck (New Sibling Repo):**
   * Lightweight Proxmox/Docker operations deck auditing Compose security hygiene (non-root checks, pinned tags, exposed ports), running automated **backup + restore-verification drills**, and surfacing `llama.cpp` / Jellyfin service health.
   * **On-Demand Game-Server Launcher:** Spin up, monitor, back up, and auto-sleep containerised dedicated game servers (Factorio, Valheim, etc.) on Proxmox when mates want to play—linked into `hub.ninjatv.stream`.
-  * Publishes a sanitized JSON health summary powering the **live Homelab Status Pill** on `ninjatv.stream` (*"Self-hosted on Proxmox · Services healthy · Last restore-verified backup: Xh ago"*).
+  * Publishes a sanitized JSON health summary powering the **live Homelab Status Pill** on `roons.dev` (*"Self-hosted on Proxmox · Services healthy · Last restore-verified backup: Xh ago"*).
 
 ---
 
@@ -340,5 +340,5 @@ Managing multiple concurrent work projects and accurately tracking time is surpr
 2. **Human-in-the-loop publishing:** Every AI-assisted blog post starts with `draft: true` and stays unpublished until Taylor has reviewed, rewritten it in his own voice, and explicitly approved flipping `draft: false`.
 3. **Zero posting-schedule guilt:** Publish when a real milestone or thought lands (1 thoughtful post a month beats a burnt-out weekly streak).
 4. **Strict public-repo & privacy hygiene:** Keep all private work logs, personal/living-family details, family media endpoints, private homelab IPs/secrets, and any non-public data completely outside public repositories—gate private family services behind Cloudflare Access and use synthetic datasets for public demos and screenshots.
-5. **Domain portability:** Build with relative paths and environment-configured `site` URLs so `ninjatv.stream` works immediately and any future personal `.dev` domain can be pointed at the exact same container with zero refactoring.
+5. **Domain portability:** Build with relative paths and environment-configured `site` URLs (`SITE_URL`) so `roons.dev` works cleanly and any future domain alias can be pointed at the exact same container with zero refactoring.
 6. **Educational disclaimers on interactive physics/chemistry/science toys:** Keep a clear one-line disclaimer on standalone educational demos (such as `lev-sim.html` and `lspr-hamr-sim.html`) stating they are visualisations only, not engineering design tools.

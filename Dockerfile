@@ -6,7 +6,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
-ARG SITE_URL=https://ninjatv.stream
+ARG SITE_URL=https://roons.dev
 ENV SITE_URL=$SITE_URL
 RUN npm run build
 

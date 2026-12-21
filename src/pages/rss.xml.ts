@@ -11,7 +11,7 @@ export async function GET(context: APIContext) {
   return rss({
     title: SITE.title,
     description: SITE.description,
-    site: context.site ?? 'https://ninjatv.stream',
+    site: context.site ?? 'https://roons.dev',
     items: posts.map((post) => ({
       title: post.data.title,
       pubDate: post.data.pubDate,

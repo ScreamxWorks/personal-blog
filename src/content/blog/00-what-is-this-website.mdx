@@ -11,28 +11,28 @@ draft: true
 
 If you've landed here and are wondering what this site actually is—hi Dad, and welcome!
 
-The honest answer is that this website is built **mostly for myself**. It's a digital workbench: a place to build software tools I actually want to use, turn tricky chemistry and physics ideas into interactive toys you can poke with a mouse, and force myself to explain technical decisions in plain English.
+The honest answer is that this website is built **mostly for myself**. It's a digital workbench, a testing ground, and a place to build software tools I actually want to use, turn tricky chemistry and physics ideas into interactive toys you can poke with a mouse, and force myself to explain technical decisions in plain English.
 
-If you can't explain *why* you built something without hiding behind acronyms, you probably don't understand it as well as you think you do. So one rule I'm setting for every post here is simple: **explain the why, not just the steps, and unpack jargon the first time it shows up.**
+If you can't explain *why* you built something without hiding behind acronyms, you probably don't understand it as well as you think you do. So one rule I'm setting for every post here is simple: **explain the why, not just the steps, and break down the jibberish the first time it shows up.**
 
 ## Why build a website instead of just using social media?
 
 Social media feeds are built to keep you scrolling, not to keep things organised or teach anything properly. A personal site gives me:
 
-* **A permanent workbench** for interactive simulations (like an airflow capture simulator or a nanoparticle light-resonance toy) that simply wouldn't work in a LinkedIn post.
+* **A permanent working space** for interactive simulations (like an airflow capture simulator or a nanoparticle light-resonance toy) that simply wouldn't work in a LinkedIn post.
 * **A clear record of projects** I've built—useful if someone wants to see how I think and engineer, without feeling like a stiff online CV.
 * **A way to practice clear communication** by writing down *why* a tool works, what broke along the way, and what tradeoffs I made.
 
 ## How this website actually works (in plain English)
 
-Most websites rent space on someone else's cloud server. This one runs on a small physical server sitting in my own house—part of a hobby called **homelabbing** (essentially running your own mini data centre at home to learn how real infrastructure works).
+Most websites rent space on someone else's cloud server. This one runs on a small physical server sitting in my own house. It's essentially running my own mini data centre at home to learn how real infrastructure works.
 
 Here are the four pieces that get this page from my server to your phone or laptop, and *why* I picked each one:
 
-1. **Astro (the website builder):** Instead of running a heavy database every time someone visits a page, Astro takes my plain text files and pre-builds them into lightweight static web pages ahead of time. That makes the site fast, cheap to run, and hard to break.
-2. **Docker (the shipping container for software):** Software has a bad habit of working on one computer and failing on another because of tiny version mismatches. Docker packs the finished website together with a tiny web server called **Caddy** into one sealed, repeatable box that runs identically anywhere and uses only about 15 megabytes of memory.
-3. **Proxmox (the server organiser):** My home server doesn't just run this website—it also runs media software, local AI models, and experiments. Proxmox splits one physical machine into separate isolated virtual machines and containers so tinkering with one project never knocks over another.
-4. **Cloudflare Tunnel (the secure front door):** Normally, hosting a website at home means opening a hole in your home internet router—which is risky and exposes your home IP address. Instead, a Cloudflare Tunnel lets my home server reach *outbound* to Cloudflare's global network, creating an encrypted bridge with zero open inbound ports at home.
+1. **Astro (the website builder):** Instead of running a full database every time someone visits a page, Astro takes my plain text files and pre-builds them into lightweight static web pages ahead of time. That makes the site fast, cheap to run, and hard to break.
+2. **Docker (the shipping container for software):** Software has a bad habit of working on one computer and failing on another because of tiny version mismatches. Docker packs the finished website together with a tiny web server called **Caddy** into one sealed, repeatable box that runs identically anywhere and uses only about 15 megabytes of memory. It really is like a shipping container with a little office in each container. Each container can have multiple 'workers' that can be operating in their locked container. If I want to connect containers, I can break down a wall, put a window, or a wire between them to allow the different containers, offices, and workers to communicate with each other. 
+3. **Proxmox (the server organiser):** My home server doesn't just run this website—it also runs media software, local AI models, and experiments. Proxmox splits one physical machine into separate isolated virtual machines and containers so tinkering with one project never knocks over another. You can think of proxmox like a programme that manages the container yard, outline what containers should be moved to where, what they should be labelled, and what their function is. Proxmox keeps track of it all, and provides the infrastructure for building the containers and connections. It can segregate containers into separate areas, and run entire container simulations if needed - great for if I'm going to add a bunch more containers to the yard and I want to see how they fit in before the actual containers arrive! 
+4. **Cloudflare Tunnel (the secure front door):** Normally, hosting a website at home means opening a hole in your home internet router—which is risky and exposes your home IP address. Instead, a Cloudflare Tunnel lets my home server reach *outbound* to Cloudflare's global network, creating an encrypted bridge with zero open inbound ports at home. You can think of cloudflare like a literal tunnel from the World Wide Web into my server computer. Cloudflare provides a little guard at one end with a metal detector and x-ray machine, making sure that anyone entering the tunnel is not carrying a bomb. 
 
 ## What you'll find here over time
 

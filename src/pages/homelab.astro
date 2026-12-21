@@ -26,10 +26,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <h3>Ingress Path</h3>
         <pre class="topology-pre"><code>Internet
   └── Cloudflare Tunnel (TLS + WAF)
-        ├── <strong>ninjatv.stream</strong>       → Astro + Caddy (~15 MB RAM, :8080)
-        ├── <strong>demo.ninjatv.stream</strong>  → DayTracker Synthetic Sandbox (Phase 1B)
+        ├── <strong>roons.dev</strong>            → Astro + Caddy (~15 MB RAM, :8080)
+        ├── <strong>demo.roons.dev</strong>       → DayTracker Synthetic Sandbox (Phase 1B)
+        ├── <strong>hockey.roons.dev</strong>     → NZIHL Stats Explorer (Phase 3)
         ├── <strong>hub.ninjatv.stream</strong>   → Private Family Hub via Cloudflare Access
-        ├── <strong>hockey.ninjatv.stream</strong> → NZIHL Stats Explorer (Phase 3)
         └── <strong>/status.json</strong>         → Sanitized Homelab Health (Phase 4)</code></pre>
       </div>
 

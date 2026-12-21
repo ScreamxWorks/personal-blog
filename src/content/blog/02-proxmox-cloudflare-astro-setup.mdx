@@ -17,15 +17,15 @@ For a personal digital workshop—projects, writing, interactive browser experim
 
 * **Fast and zero-bloat:** Every route builds ahead of time, fonts are self-hosted via `@fontsource`, and there are zero third-party tracking scripts.
 * **Tiny memory footprint:** Once the build stage finishes, Node.js is discarded completely. Only the compiled `dist/` directory lands inside `caddy:2-alpine`, sipping roughly 15 MB of RAM.
-* **Domain portability:** Internal links use root-relative paths and `SITE_URL` is injected at build time, so moving from `ninjatv.stream` to a dedicated `.dev` domain later is a one-line change.
+* **Domain portability:** Internal links use root-relative paths and `SITE_URL` is injected at build time, so moving or aliasing domains (`roons.dev`, or any future domain) is a one-line change.
 
 ## The request path
 
 ```text
 Internet
   └── Cloudflare Tunnel (TLS + WAF)
-        ├── ninjatv.stream        → Astro Static Site (Caddy :8080, ~15 MB RAM)
-        └── demo.ninjatv.stream   → Future Flagship App Sandbox (:8081)
+        ├── roons.dev             → Astro Static Site (Caddy :8080, ~15 MB RAM)
+        └── demo.roons.dev        → Future Flagship App Sandbox (:8082)
 ```
 
 Because Cloudflare Tunnel handles public TLS termination, Caddy runs with `auto_https off` and `admin off` on unprivileged port `8080`. That makes it effortless to lock down the container in `docker-compose.yml`:

@@ -3,7 +3,7 @@ services:
     build:
       context: .
       args:
-        SITE_URL: ${SITE_URL:-https://ninjatv.stream}
+        SITE_URL: ${SITE_URL:-https://roons.dev}
     container_name: personal-blog
     restart: unless-stopped
     user: "1000:1000"
