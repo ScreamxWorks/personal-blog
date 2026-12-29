@@ -12,7 +12,20 @@
   html,body{width:100%;height:100%;overflow:hidden;background:#02040a;
     font-family:"Consolas","Menlo","Courier New",monospace;user-select:none;-webkit-user-select:none;}
   #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;}
-  canvas{display:block;background:#02040a;cursor:crosshair;}
+  canvas{display:block;background:#02040a;cursor:crosshair;
+    touch-action:none;-webkit-touch-callout:none;}
+  /* ---------- touch thruster pad ---------- */
+  #touchpad{position:fixed;right:18px;bottom:44px;display:none;
+    grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);
+    gap:6px;pointer-events:none;}
+  #touchpad .tbtn{pointer-events:auto;display:flex;align-items:center;justify-content:center;
+    border:1px solid rgba(57,230,255,.5);border-radius:10px;
+    background:rgba(57,230,255,.08);color:var(--cy);font-size:20px;
+    text-shadow:0 0 8px rgba(57,230,255,.7);touch-action:none;
+    -webkit-user-select:none;user-select:none;}
+  #touchpad .tbtn.on{background:rgba(57,230,255,.3);}
+  #touchpad .blank{pointer-events:none;border:none;background:none;}
+  @media (pointer:coarse){ #touchpad.touch-on{display:grid;} }
   /* ---------- HUD ---------- */
   #hud{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;
     padding:14px 20px;pointer-events:none;color:var(--cy);
@@ -72,6 +85,12 @@
   <div id="ovHint"></div>
 </div>
 <div id="toast"></div>
+
+<div id="touchpad" aria-hidden="true">
+  <div class="blank"></div><div class="tbtn" data-k="ArrowUp">▲</div><div class="blank"></div>
+  <div class="tbtn" data-k="ArrowLeft">◀</div><div class="blank"></div><div class="tbtn" data-k="ArrowRight">▶</div>
+  <div class="blank"></div><div class="tbtn" data-k="ArrowDown">▼</div><div class="blank"></div>
+</div>
 
 <script>
 "use strict";
@@ -312,7 +331,7 @@ function hideOverlay(){ $("overlay").classList.add("hidden"); }
 function showMenu(){
   showOverlay("ORBITAL SALVAGE",
     "Click & drag to slingshot your drone from the station.\nGravity wells bend your path — the dotted line shows it.\nGrab scrap pods for combo points. Dock at the beacon before fuel dies.\n\nARROWS / WASD — manoeuvre thrusters (burns fuel)   ·   R — retry",
-    "CLICK TO LAUNCH CONSOLE");
+    "TAP OR CLICK TO LAUNCH CONSOLE");
 }
 
 /* =====================================================================
@@ -440,13 +459,13 @@ function crash(reason){
     reason==="hole" ? "CONSUMED" : "DRONE LOST",
     reason==="hole" ? "The singularity claims another salvage run.\nCombo wiped — score kept."
                     : "Hull breach on impact.\nCombo wiped — score kept.",
-    "PRESS R TO RETRY", "bad");
+    "PRESS R TO RETRY  ·  OR TAP", "bad");
 }
 function adrift(){
   state = S.ADRIFT; drone.alive = false;
   sfxAdrift();
   showOverlay("ADRIFT", "Fuel exhausted. The drone tumbles into the dark.\nCombo wiped — score kept.",
-    "PRESS R TO RETRY", "bad");
+    "PRESS R TO RETRY  ·  OR TAP", "bad");
 }
 function docked(){
   state = S.DOCKED;
@@ -467,12 +486,12 @@ function docked(){
       "All salvage runs delivered.\n\nSCRAP BANKED: "+podPts+"/"+L.pods.length+" pods\n"+
       (all?"FULL HOLD BONUS +500\n":"")+
       "FUEL BONUS: +"+fuelBonus+"\n\nFINAL SCORE: "+bankedScore.toLocaleString(),
-      "PRESS R TO FLY AGAIN", "good");
+      "PRESS R TO FLY AGAIN  ·  OR TAP", "good");
   } else {
     showOverlay("DOCKED",
       "Scrap secured: "+podPts+"/"+L.pods.length+" pods"+(all?"  ·  FULL HOLD +500":"")+"\n"+
       "Fuel bonus: +"+fuelBonus+"\n\nScore: "+bankedScore.toLocaleString()+"   Attempts used: "+attempts,
-      "PRESS ENTER FOR NEXT LEVEL  ·  R TO RE-FLY", "good");
+      "PRESS ENTER FOR NEXT LEVEL  ·  R TO RE-FLY  ·  OR TAP", "good");
   }
   updateHUD();
 }
@@ -528,6 +547,32 @@ addEventListener("keydown", e=>{
   if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key)) e.preventDefault();
 });
 addEventListener("keyup", e=>{ keys[e.key] = false; });
+
+/* touch thrusters — show pad on touch devices, map buttons to key state */
+const touchpad = document.getElementById("touchpad");
+if (matchMedia("(pointer: coarse)").matches || "ontouchstart" in window){
+  touchpad.classList.add("touch-on");
+  for (const btn of touchpad.querySelectorAll(".tbtn")){
+    const k = btn.dataset.k;
+    const down = e=>{ e.preventDefault(); audio(); keys[k] = true; btn.classList.add("on");
+      btn.setPointerCapture(e.pointerId); };
+    const up = e=>{ keys[k] = false; btn.classList.remove("on"); };
+    btn.addEventListener("pointerdown", down);
+    btn.addEventListener("pointerup", up);
+    btn.addEventListener("pointercancel", up);
+    btn.addEventListener("lostpointercapture", up);
+  }
+}
+/* touch taps on overlay screens advance like clicks (menu start / next level) */
+for (const ev of ["touchstart"]){
+  document.addEventListener(ev, e=>{
+    if (e.target.closest("#touchpad")) return;
+    if (state === S.MENU){ audio(); startAttempt(false); }
+    else if (state === S.DOCKED){ levelIdx++; startAttempt(false); }
+    else if (state === S.CRASHED || state === S.ADRIFT){ startAttempt(true); }
+    else if (state === S.WIN){ fullRestart(); }
+  }, {passive:true});
+}
 
 /* =====================================================================
    UPDATE
