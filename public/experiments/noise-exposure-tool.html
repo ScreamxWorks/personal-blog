@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Noise Exposure &amp; Hearing Protection Modeler — 8-Hour Shift</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#171e2e; --panel2:#1d2639; --line:#2a3550;
+    --text:#e8edf7; --muted:#93a0b8; --accent:#4da3ff; --accent2:#7c5cff;
+    --safe:#2ecc71; --action:#f5b342; --over:#ff5d5d;
+    --c0:#4da3ff; --c1:#7c5cff; --c2:#ff8f3c; --c3:#2ecc71; --c4:#ff5da2; --c5:#ffd23c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:15px}
+  header{padding:18px 26px;border-bottom:1px solid var(--line);
+         background:linear-gradient(135deg,#141b2c,#1a2340)}
+  header h1{margin:0;font-size:21px;letter-spacing:.3px}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  main{display:grid;grid-template-columns:minmax(430px,5fr) minmax(520px,7fr);gap:18px;padding:18px 26px}
+  @media(max-width:1020px){main{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+  .panel h2{margin:0 0 12px;font-size:14px;text-transform:uppercase;letter-spacing:1.2px;color:var(--accent)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  select,input,button{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+        border-radius:8px;padding:7px 10px;font-size:14px}
+  input:focus,select:focus{outline:1px solid var(--accent)}
+  input[type=number]{width:86px}
+  input[type=range]{width:220px;padding:0;accent-color:var(--accent)}
+  button{cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#08101f;font-weight:600}
+  button.ghost{background:transparent}
+  button.danger{color:var(--over)}
+  table{width:100%;border-collapse:collapse;margin-top:12px}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);
+     text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}
+  td{padding:5px 6px;border-bottom:1px solid #222c44;vertical-align:middle}
+  td .chip{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .small{font-size:12px;color:var(--muted)}
+  .twagrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .card h3{margin:0 0 2px;font-size:13px}
+  .card .sub{color:var(--muted);font-size:11.5px;margin-bottom:8px}
+  .big{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+  .dosebar{height:10px;border-radius:5px;background:#0c1120;margin-top:8px;overflow:hidden;position:relative}
+  .dosebar>div{height:100%;border-radius:5px;transition:width .25s}
+  .badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:700;letter-spacing:.4px}
+  .badge.safe{background:rgba(46,204,113,.15);color:var(--safe);border:1px solid var(--safe)}
+  .badge.action{background:rgba(245,179,66,.15);color:var(--action);border:1px solid var(--action)}
+  .badge.over{background:rgba(255,93,93,.15);color:var(--over);border:1px solid var(--over)}
+  .ppeline{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+  .ppeline label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+  .ppeline select{width:100%}
+  .pprow{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin:8px 0}
+  .sliderbox{flex:1;min-width:250px}
+  .ppresult{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+  .ppresult .card{flex:1;min-width:180px}
+  #timeline{width:100%;height:74px;display:block}
+  #dosechart{width:100%;height:300px;display:block;margin-top:6px}
+  .legend{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .footer{padding:0 26px 20px;color:var(--muted);font-size:11.5px;line-height:1.55}
+  .note{background:rgba(77,163,255,.08);border:1px solid rgba(77,163,255,.25);border-radius:8px;
+        padding:8px 10px;font-size:12px;color:#bcd3f0;margin-top:10px}
+  .editmsg{color:var(--action);font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🔊 Shift Noise Exposure &amp; Hearing Protection Modeler</h1>
+  <p>8-hour TWA (L<sub>EX,8h</sub>) &amp; % Daily Dose under 3&nbsp;dB (NIOSH / AU WHS, 85&nbsp;dBA) and 5&nbsp;dB (OSHA PEL, 90&nbsp;dBA) exchange rates — exact logarithmic summation — plus PPE derating with NRR / SLC80.</p>
+</header>
+
+<main>
+  <!-- LEFT: task editor -->
+  <section class="panel">
+    <h2>Shift Tasks</h2>
+    <div class="row">
+      <select id="preset">
+        <option value="">Load preset…</option>
+        <option value="metal">Metal Fabrication Shop</option>
+        <option value="mining">Underground Mining Crew</option>
+        <option value="bottling">Bottling Line</option>
+      </select>
+      <button id="addTask" class="primary">+ Add Task</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:22px"></th>
+          <th>Task</th>
+          <th style="width:74px">Hours</th>
+          <th style="width:86px">Level dBA</th>
+          <th style="width:96px">Peak dBC (opt)</th>
+          <th style="width:90px">Dose share</th>
+          <th style="width:64px"></th>
+        </tr>
+      </thead>
+      <tbody id="taskBody"></tbody>
+    </table>
+    <div class="small" style="margin-top:10px">
+      Total task time: <b id="totalTime">0.0 h</b> &nbsp;·&nbsp; Shift is normalized to
+      <b id="normTime">8.0 h</b> (non-task time treated as &lt;70&nbsp;dBA).
+    </div>
+    <div class="note">
+      Dose share uses the 3&nbsp;dB / 85&nbsp;dBA system. Peak dBC values are shown for
+      impulse-noise context only and are not summed into the TWA.
+    </div>
+  </section>
+
+  <!-- RIGHT: results -->
+  <section>
+    <div class="panel">
+      <h2>Exposure — Side-by-Side</h2>
+      <div class="twagrid">
+        <div class="card">
+          <h3>3 dB exchange · NIOSH / AU WHS</h3>
+          <div class="sub">Criterion 85 dBA · T<sub>L</sub> = 8 h ÷ 2<sup>(L−85)/3</sup></div>
+          <div class="big"><span id="twa3">—</span> <span style="font-size:14px;color:var(--muted)">dBA L<sub>EX,8h</sub></span></div>
+          <div style="margin-top:6px"><span id="badge3" class="badge safe">—</span></div>
+          <div>Dose: <b id="dose3">—</b> %</div>
+          <div class="dosebar"><div id="bar3" style="width:0%;background:var(--safe)"></div></div>
+        </div>
+        <div class="card">
+          <h3>5 dB exchange · OSHA PEL</h3>
+          <div class="sub">Criterion 90 dBA · T<sub>L</sub> = 8 h ÷ 2<sup>(L−90)/5</sup></div>
+          <div class="big"><span id="twa5">—</span> <span style="font-size:14px;color:var(--muted)">dBA TWA<sub>8h</sub></span></div>
+          <div style="margin-top:6px"><span id="badge5" class="badge safe">—</span></div>
+          <div>Dose: <b id="dose5">—</b> %</div>
+          <div class="dosebar"><div id="bar5" style="width:0%;background:var(--safe)"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>Shift Timeline &amp; Dose Drivers</h2>
+      <canvas id="timeline"></canvas>
+      <canvas id="dosechart"></canvas>
+      <div class="legend" id="chartLegend"></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>Hearing Protection (PPE) Derating</h2>
+      <div class="ppeline">
+        <label>Earplugs (formable foam)
+          <select id="plugSelect">
+            <option value="">Off</option>
+            <option value="1">3M Outline E-A-R Express (NRR 23)</option>
+            <option value="2">Howard Leight Max (NRR 24)</option>
+            <option value="3">Custom molded plugs (NRR 25)</option>
+          </select>
+        </label>
+        <label>Earmuffs
+          <select id="muffSelect">
+            <option value="">Off</option>
+            <option value="1">3M X5A (NRR 25)</option>
+            <option value="2">Howard Leight Impact Sport (NRR 22)</option>
+            <option value="3">Molded-insert muffs (NRR 27)</option>
+          </select>
+        </label>
+        <label>Protection mode
+          <select id="mode">
+            <option value="none">Unprotected</option>
+            <option value="plug">Earplugs only</option>
+            <option value="muff">Earmuffs only</option>
+            <option value="dual">Dual protection</option>
+          </select>
+        </label>
+        <label>Custom NRR override
+          <select id="nrrCustom"><option value="">Use device NRR</option></select>
+        </label>
+      </div>
+
+      <div class="pprow">
+        <div class="sliderbox">
+          <label class="small">Formable-plug NIOSH derating factor (share of labelled
+            NRR realised): <b id="derateLabel">70%</b> — spec: muffs 50% / formable 70% / pre-molded 50%</label>
+          <input type="range" id="derate" min="0" max="100" value="70" style="width:100%">
+        </div>
+        <div>
+          <label class="small">SLC80 <input type="number" id="slc" value="90" step="1" min="70" max="100" style="width:64px"> dB</label>
+          <div class="small">NIOSH SLC80 — unprotected level matching the 80%-dose
+            criterion (~90 dBA). Protected level is floored at SLC80 − 6 dB.</div>
+        </div>
+      </div>
+
+      <div class="ppresult">
+        <div class="card">
+          <h3>Unprotected</h3>
+          <div class="big" id="ppUnprot">—</div>
+          <div class="small">L<sub>EX,8h</sub> under the 3 dB / 85 dBA system</div>
+          <div style="margin-top:6px"><span id="ppUnprotBadge" class="badge safe">—</span></div>
+        </div>
+        <div class="card">
+          <h3>Protected — effective dBA</h3>
+          <div class="big" id="ppProt">—</div>
+          <div class="small">NIOSH-derated NRR, SLC80 floor</div>
+          <div style="margin-top:6px"><span id="ppProtBadge3" class="badge safe">—</span>
+              <span id="ppProtBadge5" class="badge safe" style="margin-left:4px">—</span></div>
+        </div>
+        <div class="card">
+          <h3>Estimated field attenuation</h3>
+          <div class="big" id="ppAtt">—</div>
+          <div class="small" id="ppAttNote">—</div>
+        </div>
+      </div>
+      <div class="note" style="margin-top:12px">
+        Custom NRR override is treated as an already-derated effective value.
+        Dual protection combines plug and muff attenuation in energy terms.
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h2>Export</h2>
+      <div class="row">
+        <button id="exportJson" class="primary">Export JSON</button>
+        <button id="exportCsv">Export CSV</button>
+      </div>
+      <div class="small" style="margin-top:8px">Includes tasks, both TWAs, both doses, per-task dose shares, and PPE settings/results.</div>
+    </div>
+  </section>
+</main>
+
+<div class="footer">
+  <b>Model notes.</b> Both systems use exact logarithmic summation over the shift.
+  NIOSH / AU WHS (3 dB exchange, 85 dBA criterion):
+  L<sub>EX,8h</sub> = 10·log₁₀( Σ Tᵢ·10<sup>0.1·Lᵢ</sup> ÷ 8 ), dose = 100 × 2<sup>(L<sub>EX,8h</sub>−85)/3</sup>.
+  OSHA PEL (5 dB exchange, 90 dBA criterion):
+  L<sub>5dB</sub> = 90 + 5·log₂( Σ Tᵢ·2<sup>(Lᵢ−90)/5</sup> ÷ 8 ) = 90 + (5/log₁₀2)·log₁₀( Σ Tᵢ·2<sup>(Lᵢ−90)/5</sup> ÷ 8 ),
+  dose = 100 × 2<sup>(L<sub>5dB</sub>−90)/5</sup>.
+  Task time beyond 8 h extends the normalisation window. Per-task dose shareᵢ = 100·Tᵢ·2<sup>(Lᵢ−85)/3</sup> ÷ 8.
+  PPE: effective attenuation = NRR × NIOSH retention factor (earmuffs 50%, formable plugs 70% — slider-adjustable,
+  pre-molded plugs 50%), dual protection combined in energy terms, with a conservative SLC80 floor
+  (protected level not reported below SLC80 − 6 dB). Peak dBC values are informational
+  (impulse-noise context) and are not summed into the TWA.
+  Educational model only — not a substitute for a qualified industrial-hygiene assessment.
+</div>
+
+<script>
+"use strict";
+/* ============================ state ============================ */
+const COLORS = ["#4da3ff","#7c5cff","#ff8f3c","#2ecc71","#ff5da2","#ffd23c"];
+let tasks = [];
+let idSeq = 1;
+
+const $ = id => document.getElementById(id);
+
+const PRESETS = {
+  metal: {
+    name: "Metal Fabrication Shop",
+    tasks: [
+      ["Press brake / shear operation", 2.0, 96, 118],
+      ["Plasma & MIG cutting",          1.5, 100, 115],
+      ["Grinding & deburring",          1.5, 103, null],
+      ["Assembly & fit-up (weld bays)", 2.0, 88,  null],
+      ["Material handling / crane bay", 1.0, 84,  null]
+    ]
+  },
+  mining: {
+    name: "Underground Mining Crew",
+    tasks: [
+      ["Jackleg / roof bolting",        2.0, 102, 125],
+      ["Continuous miner station",     1.5, 98,  null],
+      ["Drill & blast crew",           1.5, 105, 128],
+      ["Conveyor & transfer points",   1.5, 92,  null],
+      ["Workshop / maintenance",       1.5, 86,  null]
+    ]
+  },
+  bottling: {
+    name: "Bottling Line",
+    tasks: [
+      ["Filler & capper line",         3.0, 92,  null],
+      ["Conveyor & palletizer",        2.0, 88,  null],
+      ["Labeler / cartoner",           1.5, 85,  null],
+      ["Compressed-air blow-molder",   0.5, 105, null],
+      ["CIP / wash-down station",      1.0, 90,  null]
+    ]
+  }
+};
+
+/* ============================ calculations ============================ */
+const log10 = Math.log10;
+
+function totalHours(){ return tasks.reduce((s,t)=>s+t.hrs,0); }
+function normHours(){ return Math.max(8, totalHours()); }
+
+// Exact logarithmic (energy) summation of sound exposure over the shift.
+// Returns L_EX,8h under the 3 dB exchange convention.
+function twa3(){
+  const energy = tasks.reduce((s,t)=> s + t.hrs * Math.pow(10, t.dba/10), 0);
+  if (energy <= 0) return 0;
+  return 10*log10(energy / normHours());
+}
+// OSHA 5 dB system — exact logarithmic summation with the 5 dB exchange rate:
+// L_5dB = 90 + 5·log₂( Σ Ti·2^((Li−90)/5) ÷ 8 ), i.e. the constant level that
+// yields exactly the same OSHA dose as the task mixture.
+function twa5(){
+  const s = tasks.reduce((acc,t)=> acc + t.hrs * Math.pow(2, (t.dba-90)/5), 0);
+  if (s <= 0) return 0;
+  return 90 + 5 * log10(s/8) / log10(2);
+}
+function doseFromTwa(l3){ return 100 * Math.pow(2, (l3 - 85)/3); }
+function dose5FromTwa(l5){ return 100 * Math.pow(2, (l5 - 90)/5); }
+
+// Per-task dose shares (3 dB system): dose_i = 100·Ti·2^((Li−85)/3) ÷ 8.
+function shares3(){
+  const per = tasks.map(t => 100 * t.hrs * Math.pow(2, (t.dba-85)/3) / 8);
+  const sum = per.reduce((a,b)=>a+b,0);
+  return tasks.map((t,i)=>({ task:t, dose:per[i], frac: sum>0 ? per[i]/sum : 0 }));
+}
+
+function status(l){
+  if (l < 85) return {txt:"SAFE", cls:"safe"};
+  if (l < 90) return {txt:"ACTION LEVEL", cls:"action"};
+  return {txt:"OVER LIMIT", cls:"over"};
+}
+
+/* ============================ PPE ============================ */
+const PLUGS = {
+  "1":{name:"3M Outline E-A-R Express", nrr:23, type:"formable"},
+  "2":{name:"Howard Leight Max",        nrr:24, type:"formable"},
+  "3":{name:"Custom molded plugs",      nrr:25, type:"premolded"},
+};
+const MUFFS = {
+  "1":{name:"3M X5A",                    nrr:25},
+  "2":{name:"Howard Leight Impact Sport",nrr:22},
+  "3":{name:"Molded-insert muffs",       nrr:27},
+};
+
+/* ============================ rendering ============================ */
+function fmt(x,d=1){ return (Math.round(x*Math.pow(10,d))/Math.pow(10,d)).toFixed(d); }
+
+function renderTasks(){
+  const tb = $("taskBody");
+  tb.innerHTML = "";
+  tasks.forEach((t,i)=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><span class="chip" style="background:${COLORS[i%COLORS.length]}"></span></td>
+      <td><input value="${t.label.replace(/"/g,'&quot;')}" style="width:100%" data-f="label"></td>
+      <td><input type="number" step="0.25" min="0" value="${t.hrs}" data-f="hrs" style="width:64px"></td>
+      <td><input type="number" step="1" value="${t.dba}" data-f="dba" style="width:70px"></td>
+      <td><input type="number" step="1" value="${t.peak==null?'':t.peak}" placeholder="—" data-f="peak" style="width:78px"></td>
+      <td class="num" data-share>—</td>
+      <td class="num"><button class="ghost" data-act="dup" title="Duplicate">⧉</button>
+          <button class="ghost danger" data-act="del" title="Delete">✕</button></td>`;
+    tr.dataset.id = t.id;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll("input").forEach(inp=>{
+    inp.addEventListener("input", e=>{
+      const tr = e.target.closest("tr");
+      const t = tasks.find(x=>x.id == tr.dataset.id);
+      const f = e.target.dataset.f;
+      if (f==="label") t.label = e.target.value;
+      if (f==="hrs"){ t.hrs = Math.max(0, +e.target.value||0); refresh(); }
+      if (f==="dba"){ t.dba = +e.target.value||0; refresh(); }
+      if (f==="peak"){ t.peak = e.target.value===""?null:+e.target.value; refresh(); }
+    });
+  });
+  tb.querySelectorAll("button").forEach(b=>{
+    b.addEventListener("click", e=>{
+      const tr = e.target.closest("tr");
+      const id = tr.dataset.id;
+      if (e.target.dataset.act==="del"){
+        tasks = tasks.filter(x=>x.id!=id);
+        renderTasks(); refresh();
+      } else { // duplicate
+        const t = tasks.find(x=>x.id==id);
+        tasks.splice(tasks.indexOf(t)+1, 0, {...t, id:idSeq++, label:t.label+" (copy)"});
+        renderTasks(); refresh();
+      }
+    });
+  });
+}
+
+function refresh(){
+  const l3 = twa3();
+  const l5 = twa5();
+  const d3 = tasks.length ? doseFromTwa(l3) : 0;
+  const d5 = tasks.length ? dose5FromTwa(l5) : 0;
+  const shares = shares3();
+
+  $("totalTime").textContent = fmt(totalHours()) + " h";
+  $("normTime").textContent = fmt(normHours()) + " h";
+  $("twa3").textContent = tasks.length ? fmt(l3) : "—";
+  $("twa5").textContent = tasks.length ? fmt(l5) : "—";
+  $("dose3").textContent = tasks.length ? fmt(d3,0) : "—";
+  $("dose5").textContent = tasks.length ? fmt(d5,0) : "—";
+
+  setBadge("badge3", status(l3), tasks.length);
+  setBadge("badge5", l5>=90 ? {txt:"OVER PEL",cls:"over"} : {txt:"WITHIN PEL",cls:"safe"}, tasks.length);
+  doseBar("bar3", d3); doseBar("bar5", d5);
+
+  // dose-share column
+  const maxFrac = Math.max(...shares.map(s=>s.frac),0);
+  $("taskBody").querySelectorAll("tr").forEach(tr=>{
+    const t = tasks.find(x=>x.id==tr.dataset.id);
+    const s = shares.find(x=>x.task===t);
+    const cell = tr.querySelector("[data-share]");
+    if (s && maxFrac>0){
+      const pct = s.frac*100;
+      const dominant = s.frac === maxFrac && maxFrac>0.5;
+      cell.innerHTML = `<span title="${fmt(pct)}% of daily dose">${fmt(pct,0)}%</span>` +
+        (dominant?` <span class="badge over" style="font-size:9.5px;padding:1px 6px">DRIVER</span>`:"");
+    } else cell.textContent = "—";
+  });
+
+  renderTimeline(shares);
+  renderDoseChart(shares);
+  renderPpe(l3);
+}
+
+function setBadge(id, st, on){
+  const el = $(id);
+  if (!on){ el.className="badge safe"; el.textContent="—"; return; }
+  el.className = "badge "+st.cls; el.textContent = st.txt;
+}
+function doseBar(id, d){
+  const el = $(id);
+  const w = Math.min(d,100);
+  el.style.width = w+"%";
+  el.style.background = d>=200 ? "var(--over)" : d>=100 ? "var(--action)" : d>=50 ? "#c9d34a" : "var(--safe)";
+}
+
+/* ---------- timeline canvas ---------- */
+function renderTimeline(shares){
+  const cv = $("timeline");
+  const dpr = window.devicePixelRatio||1;
+  const W = cv.clientWidth, H = 74;
+  cv.width = W*dpr; cv.height = H*dpr;
+  const c = cv.getContext("2d"); c.scale(dpr,dpr);
+  c.clearRect(0,0,W,H);
+  const total = totalHours();
+  const span = Math.max(8,total);
+  let x = 0;
+  const y=14, h=30;
+  tasks.forEach((t,i)=>{
+    const w = W * (t.hrs/span);
+    c.fillStyle = COLORS[i%COLORS.length];
+    c.fillRect(x,y,Math.max(w-1,1),h);
+    if (w>34){
+      c.fillStyle = "#0b101c"; c.font = "10px Segoe UI"; c.textAlign="center";
+      c.fillText(t.dba+" dBA", x+w/2, y+h/2+3.5);
+    }
+    x += w;
+  });
+  // 8h marker
+  if (total>8){
+    const xm = W*8/span;
+    c.strokeStyle="#e8edf7"; c.setLineDash([4,3]);
+    c.beginPath(); c.moveTo(xm,8); c.lineTo(xm,y+h+4); c.stroke(); c.setLineDash([]);
+    c.fillStyle="#e8edf7"; c.font="10px Segoe UI"; c.textAlign="left";
+    c.fillText("8 h", xm+4, 10);
+  }
+  // axis
+  c.fillStyle="#93a0b8"; c.font="11px Segoe UI"; c.textAlign="left";
+  c.fillText("0 h", 0, H-6);
+  c.textAlign="right";
+  c.fillText(fmt(span)+" h", W, H-6);
+  c.textAlign="left";
+}
+
+/* ---------- dose contribution bar chart ---------- */
+function renderDoseChart(shares){
+  const cv = $("dosechart");
+  const dpr = window.devicePixelRatio||1;
+  const W = cv.clientWidth, H = 300;
+  cv.width=W*dpr; cv.height=H*dpr;
+  const c = cv.getContext("2d"); c.scale(dpr,dpr);
+  c.clearRect(0,0,W,H);
+  const padL=150, padR=70, padT=26, padB=30;
+  const cw = W-padL-padR, ch = H-padT-padB;
+  const n = shares.length;
+  if (!n){ return; }
+
+  const maxDose = Math.max(100, ...shares.map(s=>s.dose));
+  const rowH = ch/n;
+
+  // gridlines at 50/100/200% if room
+  [50,100,200].forEach(g=>{
+    if (g>maxDose) return;
+    const x = padL + cw*g/maxDose;
+    c.strokeStyle = g===100 ? "rgba(245,179,66,.5)" : "rgba(147,160,184,.18)";
+    c.beginPath(); c.moveTo(x,padT-6); c.lineTo(x,padT+ch); c.stroke();
+    c.fillStyle="#93a0b8"; c.font="10px Segoe UI"; c.textAlign="center";
+    c.fillText(g+"%", x, padT-10);
+  });
+
+  shares.forEach((s,i)=>{
+    const y = padT + i*rowH + rowH*0.18;
+    const bh = rowH*0.64;
+    const bw = cw * s.dose/maxDose;
+    c.fillStyle = COLORS[i%COLORS.length];
+    c.fillRect(padL,y,Math.max(bw,1),bh);
+    // label
+    c.fillStyle="#e8edf7"; c.font="12px Segoe UI"; c.textAlign="right";
+    let lbl = s.task.label.length>20 ? s.task.label.slice(0,19)+"…" : s.task.label;
+    c.fillText(lbl, padL-8, y+bh/2+4);
+    // value
+    c.textAlign="left"; c.fillStyle="#93a0b8"; c.font="11px Segoe UI";
+    c.fillText(fmt(s.dose,0)+"% dose", padL+bw+6, y+bh/2+4);
+  });
+
+  // legend
+  $("chartLegend").innerHTML = shares.map((s,i)=>{
+    const t=s.task;
+    const pk = t.peak!=null ? ` · peak ${t.peak} dBC` : "";
+    return `<span class="chip" style="background:${COLORS[i%COLORS.length]};display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 5px 0 12px"></span>`+
+      `${escapeHtml(t.label)} — ${fmt(t.hrs)} h @ ${fmt(t.dba,0)} dBA${pk} — <b>${fmt(s.frac*100,0)}%</b> of daily dose`;
+  }).join("");
+}
+function escapeHtml(s){ return s.replace(/[&<>"]/g, ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch])); }
+
+/* ---------- PPE panel ---------- */
+function renderPpe(l3){
+  $("derateLabel").textContent = $("derate").value+"%";
+
+  const prot = computeProtected();
+  $("ppUnprot").textContent = tasks.length? fmt(l3)+" dBA" : "—";
+  setBadge("ppUnprotBadge", status(l3), tasks.length>0);
+
+  if (prot == null){
+    $("ppProt").textContent = "—";
+    $("ppAtt").textContent = "—";
+    $("ppAttNote").textContent = "Select a protection mode and device.";
+    setBadge("ppProtBadge3",{txt:"SAFE",cls:"safe"},false);
+    setBadge("ppProtBadge5",{txt:"SAFE",cls:"safe"},false);
+    return;
+  }
+  $("ppProt").textContent = fmt(prot)+" dBA";
+  $("ppAtt").textContent = "−"+fmt(Math.max(l3-prot,0))+" dB";
+  $("ppAttNote").textContent = "Effective attenuation = NIOSH-derated NRR, subject to the SLC80 floor (SLC80 − 6 dB).";
+  setBadge("ppProtBadge3", status(prot), true);
+  const dose5p = 100*Math.pow(2,(prot-90)/5);
+  setBadge("ppProtBadge5", dose5p>=100?{txt:"OVER PEL",cls:"over"}:{txt:"WITHIN PEL",cls:"safe"}, true);
+}
+
+// Protected L_EX,8h with NIOSH NRR derating + SLC80 floor.
+// Retention fractions (share of labelled NRR realised in the field), per spec:
+// earmuffs 50%, formable plugs 70% (slider-adjustable), pre-molded plugs 50%.
+// Dual protection combines the two attenuations in energy terms.
+function computeProtected(){
+  const mode=$("mode").value;
+  const plugSel=$("plugSelect").value, muffSel=$("muffSelect").value;
+  if (mode==="none" || (!plugSel && !muffSel)) return null;
+  const plug = plugSel?PLUGS[plugSel]:null;
+  const muff = muffSel?MUFFS[muffSel]:null;
+  const sliderFrac = (+$("derate").value)/100;
+  const slc = +$("slc").value;
+  const custom = $("nrrCustom").value!=="" ? +$("nrrCustom").value : null;
+
+  const l3 = twa3();
+  const retain = { muff:0.50, premolded:0.50, formable:sliderFrac };
+
+  // Effective attenuation of one device. A custom NRR is taken as an
+  // already-derated effective value (retention 1.0).
+  function devAtt(nrr, kind){
+    const eff = custom != null ? custom : nrr * retain[kind];
+    return Math.max(eff, 0);
+  }
+
+  let att;
+  if (mode === "plug" && plug){
+    att = devAtt(plug.nrr, plug.type);
+  } else if (mode === "muff" && muff){
+    att = devAtt(muff.nrr, "muff");
+  } else { // dual: plugs + muffs, energy summation
+    const aP = plug ? devAtt(plug.nrr, plug.type) : 0;
+    const aM = muff ? devAtt(muff.nrr, "muff") : 0;
+    att = (aP>0 && aM>0)
+      ? 10*log10(Math.pow(10,aP/10) + Math.pow(10,aM/10))
+      : Math.max(aP,aM);
+  }
+  att = Math.min(att, l3);
+  // SLC80 floor: the protected level is not reported below SLC80 − 6 dB
+  // (capped at the unprotected level).
+  const floor = Math.min(slc - 6, l3);
+  return Math.max(l3 - att, floor);
+}
+
+/* ============================ events ============================ */
+$("addTask").addEventListener("click", ()=>{
+  tasks.push({id:idSeq++, label:"New task", hrs:1, dba:85, peak:null});
+  renderTasks(); refresh();
+});
+$("preset").addEventListener("change", e=>{
+  const p = PRESETS[e.target.value];
+  if (!p) return;
+  tasks = p.tasks.map(([label,hrs,dba,peak])=>({id:idSeq++,label,hrs,dba,peak}));
+  renderTasks(); refresh();
+  e.target.value="";
+});
+["mode","plugSelect","muffSelect","nrrCustom"].forEach(id=>
+  $(id).addEventListener("change", ()=>refresh()));
+$("derate").addEventListener("input", ()=>refresh());
+$("slc").addEventListener("input", ()=>refresh());
+
+// populate custom NRR options
+for (let n=10;n<=35;n++){
+  const o=document.createElement("option");
+  o.value=n; o.textContent="NRR "+n;
+  $("nrrCustom").appendChild(o);
+}
+
+/* ============================ export ============================ */
+function modelSnapshot(){
+  const l3=twa3(), l5=twa5();
+  const shares=shares3();
+  const prot=computeProtected();
+  return {
+    generated: new Date().toISOString(),
+    total_task_hours: +fmt(totalHours(),2),
+    normalization_hours: +fmt(normHours(),2),
+    LEX_8h_3dB_dBA: tasks.length? +fmt(l3,2): null,
+    dose_percent_3dB_85dBA: tasks.length? +fmt(doseFromTwa(l3),1): null,
+    TWA_8h_5dB_dBA: tasks.length? +fmt(l5,2): null,
+    dose_percent_5dB_90dBA: tasks.length? +fmt(dose5FromTwa(l5),1): null,
+    tasks: tasks.map((t,i)=>({
+      label:t.label, hours:t.hrs, level_dBA:t.dba, peak_dBC:t.peak,
+      dose_share_percent_3dB: +fmt(shares[i].frac*100,1)
+    })),
+    ppe: {
+      mode:$("mode").value,
+      earplug:$("plugSelect").value?PLUGS[$("plugSelect").value].name:null,
+      earmuff:$("muffSelect").value?MUFFS[$("muffSelect").value].name:null,
+      derating_factor_percent:+$("derate").value,
+      SLC80:+$("slc").value,
+      unprotected_dBA: tasks.length? +fmt(l3,2): null,
+      protected_dBA: (tasks.length&&prot!=null)? +fmt(prot,2): null
+    }
+  };
+}
+function download(name, mime, content){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([content],{type:mime}));
+  a.download=name; a.click(); URL.revokeObjectURL(a.href);
+}
+$("exportJson").addEventListener("click", ()=>{
+  download("noise-shift-calculation.json","application/json",JSON.stringify(modelSnapshot(),null,2));
+});
+$("exportCsv").addEventListener("click", ()=>{
+  const m=modelSnapshot();
+  const rows=[
+    ["field","value"],
+    ["generated",m.generated],
+    ["total_task_hours",m.total_task_hours],
+    ["LEX_8h_3dB_dBA",m.LEX_8h_3dB_dBA],
+    ["dose_percent_3dB_85dBA",m.dose_percent_3dB_85dBA],
+    ["TWA_8h_5dB_dBA",m.TWA_8h_5dB_dBA],
+    ["dose_percent_5dB_90dBA",m.dose_percent_5dB_90dBA],
+    [],
+    ["task","hours","level_dBA","peak_dBC","dose_share_percent_3dB"],
+    ...m.tasks.map(t=>[t.label,t.hours,t.level_dBA,t.peak==null?"":t.peak,t.dose_share_percent_3dB]),
+    [],
+    ["ppe_mode",m.ppe.mode],
+    ["earplug",m.ppe.earplug||""],
+    ["earmuff",m.ppe.earmuff||""],
+    ["derating_factor_percent",m.ppe.derating_factor_percent],
+    ["SLC80",m.ppe.SLC80],
+    ["unprotected_dBA",m.ppe.unprotected_dBA],
+    ["protected_dBA",m.ppe.protected_dBA]
+  ];
+  const csv=rows.map(r=>r.map(v=>{
+    const s=String(v); return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+  }).join(",")).join("\r\n");
+  download("noise-shift-calculation.csv","text/csv",csv);
+});
+
+/* ============================ init ============================ */
+window.addEventListener("resize", ()=>refresh());
+// Start with the Metal Fabrication preset loaded.
+tasks = PRESETS.metal.tasks.map(([label,hrs,dba,peak])=>({id:idSeq++,label,hrs,dba,peak}));
+renderTasks();
+refresh();
+</script>
+</body>
+</html>

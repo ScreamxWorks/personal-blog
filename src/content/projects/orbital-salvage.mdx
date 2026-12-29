@@ -1,0 +1,25 @@
+---
+title: "Orbital Salvage"
+summary: "A single-file gravity-well slingshot arcade game — Newtonian trajectory preview, gravity wells, scrap combos, and procedural Web Audio SFX, all in one HTML file."
+category: "experiment"
+status: "live"
+stack: ["HTML5 Canvas", "JavaScript", "Web Audio API"]
+demoUrl: "/experiments/orbital-salvage.html"
+featured: false
+order: 4
+---
+
+## Overview
+
+**Orbital Salvage** is a zero-dependency 2D arcade game packed into a single self-contained HTML file. You slingshot a salvage drone from a space station across five handcrafted levels, plotting courses through Newtonian gravity wells — the dotted trajectory preview simulates the exact same physics the flight uses, so what you see is what you get. Grab scrap pods for combo multipliers, dodge planetary surfaces and black hole event horizons, and dock at the extraction beacon before your fuel runs out. Every visual, and every thrust/pickup/crash sound effect, is generated live with Canvas 2D and the Web Audio API — no sprites, no audio files, no build step.
+
+## Controls
+
+* **Launch:** Click & drag to aim the slingshot, release to fire
+* **Manoeuvre:** `↑` / `↓` / `←` / `→` or `WASD` (burns fuel)
+* **Dock:** Enter the beacon under the speed limit — brake with reverse thrust
+* **Retry:** `R` at any time
+
+## Why it lives in `public/experiments/`
+
+Standalone browser experiments are deliberately kept visually isolated from the main site's Warm Workshop design system. Orbital Salvage leans into a glowing vector arcade aesthetic that suits the game without touching the calm reading experience on the rest of the site.
