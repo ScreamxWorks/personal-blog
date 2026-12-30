@@ -1,11 +1,16 @@
 /**
- * Illustrative LSPR spectrum model — ported verbatim from the v1 demo
+ * Illustrative LSPR spectrum model — ported from the v1 demo
  * (`public/experiments/lspr-hamr-sim.html`, `computeLSPR`).
  *
  * This is an empirical Lorentzian + interband-background model, NOT a
  * Drude/Mie calculation. It is kept pure (no DOM) so it can be tested
  * from Node. Phase 2 replaces it with a validated sphere solver; until
  * then every surface that uses it must label it "illustrative".
+ *
+ * Milestone 1 additions: a driven, damped harmonic-oscillator response
+ * (amplitude + phase vs. an *independent* probe wavelength and
+ * polarisation angle) used to animate the electrons truthfully, plus a
+ * plain-English interpretation generator.
  */
 
 export type Metal = 'Au' | 'Ag';
@@ -30,6 +35,8 @@ export interface LsprResult {
   /** Illustrative half-width of the longitudinal peak, nm (0 for spheres). */
   widthL: number;
   isRod: boolean;
+  /** Metal of the particle, for honest labels. */
+  metal: Metal;
   /** Illustrative extinction (arbitrary units, ~0–1.45) at a vacuum wavelength, nm. */
   extinctionAt: (wavelengthNm: number) => number;
   /** Approximate transmitted colour of a backlit cuvette, 0–255 per channel. */
@@ -106,8 +113,126 @@ export function computeLSPR(sample: LsprSample): LsprResult {
     Math.round(g * 255),
     Math.round(b * 255),
   ];
-  return { lambdaT, widthT, lambdaL, widthL, isRod, extinctionAt, rgb };
+  return { lambdaT, widthT, lambdaL, widthL, isRod, metal: sample.metal, extinctionAt, rgb };
 }
+
+/* ==========================================================================
+   Driven, damped harmonic oscillator (Milestone 1)
+
+   Steady-state response of the conduction-electron cloud to a monochromatic
+   probe field under the exp(−iωt) convention:
+
+       X(ω) ∝ 1 / (ω₀² − ω² − iγω)
+
+   Amplitude is normalised so a single mode driven exactly at its resonance
+   responds with amplitude 1. Phase lag runs from 0° well below resonance,
+   through exactly 90° at ω = ω₀, to 180° well above it.
+   ========================================================================== */
+
+/** Default damping ratio γ/ω₀ — broadens the response like a real nanoparticle. */
+export const DEFAULT_DAMPING_RATIO = 0.12;
+
+export interface OscillatorResponse {
+  /** Relative displacement amplitude, 1 = driven at a mode's resonance. */
+  amplitude: number;
+  /** Phase lag of the displacement behind the driving field, radians in [0, π]. */
+  phaseLag: number;
+}
+
+/** Angular frequency (rad/ns equivalent) of a vacuum wavelength in nm. */
+export function omegaOf(wavelengthNm: number): number {
+  return (2 * Math.PI) / wavelengthNm;
+}
+
+/**
+ * Driven, damped oscillator response at `wavelengthNm` for a mode with
+ * resonance `lambda0Nm`. Pure ratio maths — no units leak into the UI.
+ */
+export function oscillatorResponse(
+  wavelengthNm: number,
+  lambda0Nm: number,
+  dampingRatio: number = DEFAULT_DAMPING_RATIO,
+): OscillatorResponse {
+  const omega0 = omegaOf(lambda0Nm);
+  const omega = omegaOf(wavelengthNm);
+  const gamma = dampingRatio * omega0;
+  const re = omega0 * omega0 - omega * omega;
+  const im = gamma * omega;
+  // |X|·(γω₀) normalises amplitude to 1 at resonance (|D| = γω₀ there).
+  const amplitude = (gamma * omega0) / Math.hypot(re, im);
+  const phaseLag = Math.atan2(im, re);
+  return { amplitude, phaseLag };
+}
+
+export type ModeAxis = 'transverse' | 'longitudinal';
+
+export interface PlasmonMode {
+  axis: ModeAxis;
+  /** Mode resonance, nm. */
+  lambda0: number;
+  dampingRatio: number;
+  /** Excitation weight 0–1 from the polarisation projection. */
+  weight: number;
+}
+
+/**
+ * Active plasmon modes for a sample. A sphere has one (transverse) mode and
+ * is invariant to polarisation angle. A rod splits into longitudinal (field
+ * along the rod axis, 0°) and transverse (90°) modes with cos²/sin² weights.
+ */
+export function sampleModes(
+  sample: LsprSample,
+  polarisationDeg = 0,
+): PlasmonMode[] {
+  const spectrum = computeLSPR(sample);
+  const damping = DEFAULT_DAMPING_RATIO;
+  if (!spectrum.isRod || spectrum.lambdaL === null) {
+    // Sphere: single transverse mode, identical at every polarisation angle.
+    return [{ axis: 'transverse', lambda0: spectrum.lambdaT, dampingRatio: damping, weight: 1 }];
+  }
+  const theta = (polarisationDeg * Math.PI) / 180;
+  const wLong = Math.cos(theta) ** 2;
+  const wTrans = Math.sin(theta) ** 2;
+  const modes: PlasmonMode[] = [];
+  if (wLong > 1e-6) {
+    modes.push({ axis: 'longitudinal', lambda0: spectrum.lambdaL, dampingRatio: 0.14, weight: wLong });
+  }
+  if (wTrans > 1e-6) {
+    modes.push({ axis: 'transverse', lambda0: spectrum.lambdaT, dampingRatio: damping, weight: wTrans });
+  }
+  return modes;
+}
+
+/**
+ * Combined complex response of all active modes at one probe wavelength.
+ * Equivalent to x(t) = |S|·cos(ωt − arg S); used to animate the electron
+ * cloud with a single amplitude and phase. A single mode on resonance
+ * returns amplitude 1.
+ */
+export function modeFieldResponse(
+  modes: PlasmonMode[],
+  wavelengthNm: number,
+): OscillatorResponse {
+  let reSum = 0;
+  let imSum = 0;
+  for (const mode of modes) {
+    const { amplitude, phaseLag } = oscillatorResponse(
+      wavelengthNm,
+      mode.lambda0,
+      mode.dampingRatio,
+    );
+    const a = mode.weight * amplitude;
+    reSum += a * Math.cos(phaseLag);
+    imSum += a * Math.sin(phaseLag);
+  }
+  const magnitude = Math.hypot(reSum, imSum);
+  const phaseLag = magnitude > 1e-12 ? Math.atan2(imSum, reSum) : 0;
+  return { amplitude: magnitude, phaseLag };
+}
+
+/* ==========================================================================
+   Colour helpers
+   ========================================================================== */
 
 /**
  * Wavelength → CSS colour for *visible* light only.
@@ -210,4 +335,49 @@ export function peakWavelength(
     }
   }
   return { lambda: best, value: bestValue };
+}
+
+/* ==========================================================================
+   Plain-English interpretation (Milestone 1)
+   ========================================================================== */
+
+/**
+ * One-sentence, honest description of what the electrons are doing at the
+ * current probe wavelength. Pure — the UI just prints it.
+ */
+export function interpretProbe(
+  result: LsprResult,
+  wavelengthNm: number,
+): string {
+  const region = spectralRegion(wavelengthNm);
+  const band = bandName(wavelengthNm);
+  const invisible = region !== 'visible';
+  const lambda0 = result.lambdaL !== null &&
+    Math.abs(wavelengthNm - result.lambdaL) < Math.abs(wavelengthNm - result.lambdaT)
+    ? result.lambdaL
+    : result.lambdaT;
+  const width = lambda0 === result.lambdaL ? result.widthL : result.widthT;
+  const distance = Math.abs(wavelengthNm - lambda0);
+  const vialName = describeVialColor(result.rgb).toLowerCase();
+  const metalName = result.metal === 'Au' ? 'gold' : 'silver';
+  const particle = result.isRod ? `${metalName} nanorod` : `${metalName} particle`;
+
+  const proximity =
+    distance <= width * 0.75 ? 'resonating strongly'
+    : distance <= width * 2.5 ? 'responding noticeably'
+    : 'barely responding';
+
+  const lightDesc = invisible
+    ? `${wavelengthNm.toFixed(0)} nm ${band} light (invisible to your eyes)`
+    : `${wavelengthNm.toFixed(0)} nm ${band.toLowerCase()} light`;
+
+  let sentence: string;
+  if (distance <= width * 0.75) {
+    sentence = `At ${lightDesc}, the electrons are ${proximity} — this is close to the ~${lambda0.toFixed(0)} nm resonance, so that colour is strongly removed from the light and the liquid looks ${vialName}.`;
+  } else if (distance <= width * 2.5) {
+    sentence = `At ${lightDesc}, the electrons are ${proximity}, but the resonance sits at ~${lambda0.toFixed(0)} nm — nudge the wavelength ${lambda0 > wavelengthNm ? 'down' : 'up'} to find it.`;
+  } else {
+    sentence = `At ${lightDesc}, the electrons ${proximity}; the ${particle}'s resonance is far away at ~${lambda0.toFixed(0)} nm. The liquid still looks ${vialName} because the resonant colour is what gets absorbed.`;
+  }
+  return sentence;
 }

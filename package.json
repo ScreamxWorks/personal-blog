@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "node --test tests/arcade/*.test.ts",
+    "test:plasmonics": "node --test tests/plasmonics/*.test.ts",
     "astro": "astro"
   },
   "dependencies": {
