@@ -10,9 +10,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     <header class="page-header lab-header">
       <h1 class="page-title">The Plasmonics Lab</h1>
       <p class="page-lead">
-        The same sloshing of electrons in metal makes gold look ruby red at the
-        nanoscale — and lets a hard drive write data with a laser. Change one
-        thing, predict what happens, and check.
+        Tiny pieces of gold turn glass ruby red — and help write data on hard
+        drives. Change one thing, guess what happens, then check.
       </p>
     </header>
 
@@ -44,47 +43,52 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     <!-- ============ PART 1 · LSPR ============ -->
     <section id="pl-panel-lspr" role="tabpanel" aria-label="Part 1: Ruby Gold (LSPR)">
       <p class="pl-prompt">
-        <strong>Try this:</strong> drag the light colour toward green — watch the
-        gold electrons resonate.
+        <strong>Try this:</strong> drag the light toward green and watch the
+        gold electrons swing.
       </p>
 
       <div class="pl-pills" aria-label="Scenarios">
-        <button class="pl-pill" type="button" data-scenario="ruby">Ruby Glass (Gold in water)</button>
-        <button class="pl-pill" type="button" data-scenario="silver">Yellow Silver Sol</button>
-        <button class="pl-pill" type="button" data-scenario="rod">Near-IR Gold Nanorod</button>
-        <button class="pl-pill" type="button" data-scenario="hamr">830 nm HAMR Antenna</button>
+        <button class="pl-pill" type="button" data-scenario="ruby">Ruby gold (water)</button>
+        <button class="pl-pill" type="button" data-scenario="silver">Yellow silver (water)</button>
+        <button class="pl-pill" type="button" data-scenario="rod">Gold nanorod (infrared)</button>
+        <button class="pl-pill" type="button" data-scenario="hamr">Hard-drive antenna (830 nm)</button>
       </div>
 
       <div class="lab-grid">
-        <div class="stage-panel">
-          <canvas
-            id="pl-stage-canvas"
-            aria-label="Animated view of light hitting a metal nanoparticle and its electrons sloshing. A text summary of the current measurement appears below the spectrum."
-          ></canvas>
+        <div>
+          <div class="stage-panel">
+            <canvas
+              id="pl-stage-canvas"
+              aria-label="Animated view of light hitting a metal nanoparticle and its electrons swinging. A text summary of the current measurement appears below the spectrum."
+            ></canvas>
+          </div>
+          <p class="stage-caption">
+            Schematic · electron motion slowed &amp; exaggerated · colours approximate
+          </p>
         </div>
 
         <aside class="controls panel-box" aria-label="Experiment controls">
-          <h2>Light source</h2>
+          <h2>Light</h2>
           <div class="ctl">
             <div class="ctl-label">
-              <label for="pl-wavelength">Wavelength</label>
-              <output id="pl-wavelength-out" class="ctl-value" for="pl-wavelength"></output>
+              <label for="pl-wavelength">Light colour</label>
+              <output id="pl-wavelength-out" class="pl-band-pill" for="pl-wavelength"></output>
             </div>
             <input id="pl-wavelength" type="range" min="350" max="1100" step="1" value="650" />
             <div class="ctl-row">
-              <label class="sr-only" for="pl-wavelength-num">Wavelength in nanometres</label>
+              <label class="sr-only" for="pl-wavelength-num">Light wavelength in nanometres</label>
               <input id="pl-wavelength-num" type="number" min="350" max="1100" step="1" value="650" />
               <span class="ctl-unit">nm</span>
               <button id="pl-sweep" class="btn" type="button" aria-pressed="false">Sweep</button>
             </div>
           </div>
 
-          <h2>Sample</h2>
+          <h2>Particle</h2>
           <div class="ctl">
             <div class="ctl-label"><span>Metal</span></div>
             <div class="pl-seg" role="group" aria-label="Metal">
-              <button id="pl-metal-au" class="pl-seg-btn" type="button" aria-pressed="true">Gold (Au)</button>
-              <button id="pl-metal-ag" class="pl-seg-btn" type="button" aria-pressed="false">Silver (Ag)</button>
+              <button id="pl-metal-au" class="pl-seg-btn" type="button" aria-pressed="true">Gold</button>
+              <button id="pl-metal-ag" class="pl-seg-btn" type="button" aria-pressed="false">Silver</button>
             </div>
           </div>
 
@@ -97,8 +101,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           </div>
 
           <div class="ctl">
-            <div class="ctl-label"><span>Surrounding medium</span></div>
-            <div class="pl-seg pl-seg-3" role="group" aria-label="Surrounding medium">
+            <div class="ctl-label"><span>What's around it</span></div>
+            <div class="pl-seg pl-seg-3" role="group" aria-label="What's around the particle">
               <button class="pl-seg-btn" type="button" data-medium-ri="1.00" aria-pressed="false">Air</button>
               <button class="pl-seg-btn" type="button" data-medium-ri="1.33" aria-pressed="true">Water</button>
               <button class="pl-seg-btn" type="button" data-medium-ri="1.52" aria-pressed="false">Glass</button>
@@ -107,8 +111,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
           <h2>Compare &amp; playback</h2>
           <div class="pl-btn-row">
-            <button id="pl-pin" class="btn" type="button">Pin reference</button>
-            <button id="pl-peaks-toggle" class="btn" type="button" aria-pressed="false">Reveal peaks</button>
+            <button id="pl-pin" class="btn" type="button">Save to compare</button>
+            <button id="pl-peaks-toggle" class="btn" type="button" aria-pressed="false">Show peak</button>
             <button id="pl-pause" class="btn" type="button" aria-pressed="false">Pause</button>
             <button id="pl-reset" class="btn" type="button">Reset</button>
           </div>
@@ -372,10 +376,32 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     background: #191714; /* optical chamber stays dark in both themes */
     line-height: 0;
   }
+  .stage-caption {
+    margin: 6px 2px 0;
+    font-size: 0.74rem;
+    color: var(--text-faint);
+  }
   #pl-stage-canvas {
     width: 100%;
     height: auto;
     display: block;
+  }
+
+  /* Live colour-band pill next to the "Light colour" label */
+  .pl-band-pill {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 10px;
+    white-space: nowrap;
+  }
+  .pl-band-pill[data-region='ultraviolet'],
+  .pl-band-pill[data-region='near-infrared'] {
+    color: var(--text-faint);
+    font-style: italic;
   }
 
   /* Controls */
@@ -409,11 +435,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     color: var(--text);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-  }
-  .ctl-value[data-region='ultraviolet'],
-  .ctl-value[data-region='near-infrared'] {
-    color: var(--text-faint);
-    font-style: italic;
   }
   .ctl input[type='range'] {
     width: 100%;
