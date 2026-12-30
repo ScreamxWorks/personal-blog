@@ -5,43 +5,44 @@ import { SITE } from '../site.config';
 
 <BaseLayout
   title="About"
-  description="About Taylor — building local-first software, AI workflows, Proxmox homelab systems, and life across WA and NZ."
+  description="About Taylor Rooney — chemistry background, software projects, Proxmox homelab, and sport across WA and New Zealand."
 >
   <article class="prose-wrap">
-    <p class="eyebrow">About</p>
-    <h1 class="page-title">Hey, I'm {SITE.author}.</h1>
+    <header class="page-header">
+      <h1 class="page-title">About</h1>
+      <p class="page-lead">
+        Based in {SITE.location}, originally from New Zealand.
+      </p>
+    </header>
 
-    <div class="prose" style="margin-top: 22px;">
+    <div class="prose" style="margin-top: 26px;">
       <p>
-        I'm based in {SITE.location} with roots in New Zealand. This site is my personal digital
-        workshop—a calm place to build open-source tools, experiment systematically with AI
-        workflows, tinker with my Proxmox homelab, and document the things I enjoy outside work.
+        I'm {SITE.author}. I studied chemistry and still spend a fair bit of spare time poking at
+        physics, occupational hygiene models, and game theory. Most of what ends up on this site is
+        built to solve a real annoyance or to make a tricky technical idea interactive enough to
+        play with in a browser.
       </p>
 
-      <h2>What I like building</h2>
+      <h2>What I build</h2>
       <p>
-        I have a background in <strong>chemistry</strong> (with a soft spot for physics, biology,
-        and game theory) and gravitate toward <strong>local-first, low-friction software</strong>
-        that solves real everyday headaches without cloud lock-in or bloated subscriptions. Whether
-        it's a local-first project and time tracker for work (<em>DayTracker</em>), an approachable local AI interface for
-        friends and family, or an interactive plasmonics simulation, I like tools with clean
-        hierarchy, fast feedback, and deterministic behaviour you can trust.
+        I prefer software that runs locally on hardware I control: small Python tools like
+        <em>DayTracker</em> for logging work time without fighting a bloated web app, standalone
+        HTML5 Canvas simulations, and self-hosted services running on a Proxmox box at home.
       </p>
 
-      <h2>Outside the workshop</h2>
+      <h2>Away from the computer</h2>
       <p>
-        Before I spent evenings wiring up Docker containers and local LLMs, a huge chunk of my life
-        went into competitive sport—representing New Zealand with the <strong>Ice Blacks</strong>,
-        playing in the <strong>NZIHL</strong>, winning a <strong>New Zealand Junior Men's
-        wakeboarding</strong> title, and playing rugby. These days I channel the same energy into
-        chasing WA surf, alpine snowboarding trips, and the occasional Factorio factory that gets
-        out of hand.
+        Before I started spending evenings tinkering with Docker containers and local models, most
+        of my free time went into competitive sport. I played ice hockey for New Zealand with the
+        <strong>Ice Blacks</strong> and in the <strong>NZIHL</strong>, won a
+        <strong>New Zealand Junior Men's wakeboarding</strong> title, and grew up playing rugby.
+        Now I'm mostly chasing surf down the WA coast, heading back to NZ for snow trips, and
+        playing Factorio or co-op games with mates.
       </p>
 
       <h2>Elsewhere</h2>
       <p>
-        Everything I publish here is MIT-licensed unless noted otherwise. You can find my code,
-        connect professionally, or follow new posts via RSS:
+        Code I publish here is MIT-licensed unless noted otherwise.
       </p>
     </div>
 
@@ -52,7 +53,7 @@ import { SITE } from '../site.config';
       <a class="btn" href={SITE.social.linkedin} target="_blank" rel="noopener noreferrer">
         LinkedIn ↗
       </a>
-      <a class="btn" href={SITE.social.rss}>RSS Feed</a>
+      <a class="btn" href={SITE.social.rss}>RSS</a>
     </div>
   </article>
 </BaseLayout>
@@ -62,6 +63,6 @@ import { SITE } from '../site.config';
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    margin-top: 24px;
+    margin-top: 22px;
   }
 </style>

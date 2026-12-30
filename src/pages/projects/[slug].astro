@@ -13,9 +13,15 @@ export async function getStaticPaths() {
 const { project } = Astro.props;
 const { Content } = await render(project);
 
+const categoryLabel = {
+  flagship: 'Software',
+  lab: 'Science Lab',
+  experiment: 'Interactive',
+}[project.data.category];
+
 const statusLabel = {
   live: 'Live',
-  'in-progress': 'In Progress',
+  'in-progress': 'In progress',
   planned: 'Planned',
 }[project.data.status];
 ---
@@ -26,7 +32,7 @@ const statusLabel = {
 
     <header class="project-header">
       <div class="meta-bar">
-        <span class="kind">{project.data.category}</span>
+        <span class="kind">{categoryLabel}</span>
         <span aria-hidden="true">·</span>
         <span>{statusLabel}</span>
       </div>
@@ -48,7 +54,7 @@ const statusLabel = {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Open Interactive Demo ↗
+                Open interactive tool ↗
               </a>
             )}
             {project.data.repoUrl && (
@@ -58,7 +64,7 @@ const statusLabel = {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                View Source on GitHub ↗
+                Source on GitHub ↗
               </a>
             )}
           </div>
@@ -87,7 +93,7 @@ const statusLabel = {
   }
 
   .project-header {
-    padding-bottom: 28px;
+    padding-bottom: 26px;
     margin-bottom: 28px;
     border-bottom: 1px solid var(--border);
   }
@@ -97,11 +103,9 @@ const statusLabel = {
     align-items: center;
     gap: 8px;
     font-family: var(--font-mono);
-    font-size: 0.76rem;
+    font-size: 0.75rem;
     color: var(--text-faint);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
 
   .kind {
@@ -111,7 +115,7 @@ const statusLabel = {
 
   .project-summary {
     margin: 0;
-    font-size: 1.08em;
+    font-size: 1.06em;
     color: var(--text-muted);
     line-height: 1.58;
   }
@@ -120,6 +124,6 @@ const statusLabel = {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    margin-top: 22px;
+    margin-top: 20px;
   }
 </style>

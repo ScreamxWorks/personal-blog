@@ -1,24 +1,24 @@
 ---
 title: "LEV Capture Velocity Simulator"
-summary: "Interactive browser visualisation of local exhaust ventilation (LEV) hood airflow, capture-velocity contours, flange effect, and particle capture efficiency."
+summary: "2D browser visualisation of local exhaust ventilation hood airflow, capture-velocity contours, flange effect, and particle capture rate."
 category: "experiment"
 status: "live"
-stack: ["HTML5 Canvas", "JavaScript", "Physics Visualisation"]
+stack: ["HTML5 Canvas", "JavaScript", "Fluid Dynamics"]
 demoUrl: "/experiments/lev-sim.html"
 featured: true
-order: 3
+order: 2
 ---
 
 ## Overview
 
-The **LEV Capture Velocity Simulator** lets you drag a contaminant source and an exhaust hood interactively across a 2D plane, toggle a hood flange, adjust face velocity and hood diameter, and watch simulated particles respond to the simplified airflow field in real time.
+Drag a contaminant source and an exhaust hood around a 2D plane, toggle a hood flange, adjust face velocity and hood diameter, and watch particles react to the airflow field in real time.
 
-## What you can explore
+## What you can try
 
-* **Distance sensitivity:** See how rapidly capture velocity drops off as the source moves away from the hood face.
-* **Flange effect:** Toggle the flange switch to compare approximate capture reach and airflow demand.
-* **Live readouts:** Track face-to-source distance, local velocity at the source, estimated volumetric airflow (`m³/h`), and live particle capture percentage.
+* **Distance drop-off:** Move the source away from the hood face to see how quickly capture velocity falls off.
+* **Flange effect:** Toggle the flange on and off to compare approximate capture reach and airflow demand.
+* **Live readouts:** Track face-to-source distance, local velocity at the source, estimated volumetric airflow (`m³/h`), and particle capture percentage.
 
 <div class="callout">
-  <strong>Educational disclaimer:</strong> This interactive toy is an educational visualisation based on a simplified capture-velocity model. It is <em>not</em> an engineering or occupational hygiene design tool.
+  <strong>Educational disclaimer:</strong> This is an educational visualisation based on a simplified capture-velocity model. It is <em>not</em> an engineering or occupational hygiene design tool.
 </div>

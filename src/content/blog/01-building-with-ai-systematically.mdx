@@ -1,28 +1,27 @@
 ---
 title: "Building with AI Systematically (Without Hallucinated Math)"
-description: "Why I isolate deterministic business logic from AI tooling and LLMs — and how a few boring engineering boundaries make AI-assisted building genuinely fun."
+description: "Why I isolate deterministic business logic from AI tooling and LLMs, and the engineering boundaries I use when coding with models."
 pubDate: 2026-12-13
 track: "Building & AI"
 tags: ["ai-workflows", "python", "architecture", "local-first"]
 draft: true
 ---
 
-Since my hockey career has ended, building software with AI coding assistants, both open source and closed, is how I have been filling the time that I gained back from not playing hockey. 
+Since my hockey career has ended, building software with AI coding assistants, both open source and closed, is how I have been filling the time that I gained back from not playing hockey.
 
-Artificial Intelligence is fallible. Models have a tendency to hallucinate, especially when given large tasks or material - which means that when I build software, I make sure to give it concrete barriers to stop it from editing or altering files I don't want them to, and guard rails in the same ilk as a bowling alley to ensure that it stays in it's lane. 
+Artificial Intelligence is fallible. Models have a tendency to hallucinate, especially when given large tasks or material. When I build software with them, I put concrete barriers in place to stop them from editing files I don't want touched, and guardrails like bowling-alley bumpers to keep them in their lane.
 
-Without clear boundaries, AI happily makes mistakes and tells you the work it's done is perfect: mixing database queries into calculation helpers, slipping subtle rounding bugs into duration math, or inventing answers when it should have queried verified state.
+Without clear boundaries, an AI will happily make mistakes and tell you the work is done: mixing database queries into calculation helpers, slipping subtle rounding bugs into duration math, or inventing answers instead of querying verified state.
 
-There are some simple rules that I *try* to follow through all of my projects.  
+There are a few simple rules I *try* to follow across all of my projects.
 
-## 1. Separate deterministic logic from interpretation and AI. 
+## 1. Separate deterministic logic from interpretation and AI
 
-Calculations should be conducted by code, not by HTTP handlers, ORM models, or LLMs.  
- [comment: I want to be able to hover over things ]
-I'm working on a project for tracking time and projects. All of the calculations that live inside the project are part of a Python  `engine/` package. This removes the need to rely on discipline for an LLM 
-Whenever a program calculates something that actually matters - timesheet rollups, overlapping time-entry resolution, physics capture-velocity contours, or hockey player statistics—none of that math should touch HTTP handlers, ORM models, or an LLM.
+{/* TODO: Add hover tooltips / glossary definitions for acronyms like HTTP, ORM, AST, LLM */}
 
-In my upcoming local-first project and time tracker, every calculation lives inside a pure Python `engine/` package. Instead of relying on discipline alone, an automated AST test checks every file under `engine/` in CI and fails the build if it imports FastAPI, SQLAlchemy, network clients, or AI SDKs:
+Whenever a programme calculates something that actually matters — timesheet rollups, overlapping time entries, airflow capture-velocity contours, or hockey player statistics — none of that math should live inside HTTP handlers, ORM models, or an LLM prompt.
+
+In my project and time tracker (*DayTracker*), all calculations live inside a pure Python `engine/` package. Instead of relying on discipline alone, an automated AST test checks every file under `engine/` in CI and fails the build if it imports FastAPI, SQLAlchemy, network clients, or AI SDKs:
 
 ```python
 # engine/rollups.py — pure deterministic calculation, zero I/O
@@ -47,23 +46,21 @@ def total_hours_by_project(blocks: list[TimeBlock]) -> dict[str, Decimal]:
     return totals
 ```
 
-This does two useful things at once:
+This pays off in two ways:
 
-* **Unit tests run in milliseconds** with synthetic fixtures and zero database setup.
-* **AI coding tools perform dramatically better** because each function has explicit inputs, explicit outputs, and zero hidden side effects.
+* **Unit tests run in milliseconds** with synthetic fixtures and no database setup.
+* **AI coding tools make far fewer mistakes** because each function has explicit inputs, explicit outputs, and no hidden side effects.
 
-## 2. Pair local LLMs with honest UX
+## 2. Keep local LLMs to language, not math
 
-Running open-weight models locally on my Proxmox server via `llama.cpp` is great for drafting, summarising, and helping friends and family explore AI privately without cloud subscriptions.
+Running open-weight models locally on my Proxmox server via `llama.cpp` is great for drafting, summarising, and letting friends and family try AI privately without cloud subscriptions.
 
-The boundary is simple:
+The boundary stays simple: let pure Python compute the numbers and enforce invariants, and let local models handle plain-English explanation, drafting, and summarising behind an interface that clearly shows when the GPU is busy or a response is uncertain.
 
-> Let pure Python compute the numbers and enforce invariants. Let local models handle plain-English explanation, drafting, and summarisation—behind an interface that stays honest about queues, latency, and uncertainty.
+## 3. Plan first, verify with automated checks
 
-## 3. Plan before prompting, verify after building
+Clever prompts matter much less than tightening the feedback loop with real checks:
 
-The biggest multiplier in AI-assisted building isn't a clever prompt—it's shortening the feedback loop with concrete checks:
-
-* **Explore visually before committing** (just like Phase 0 of this site, where side-by-side HTML mockups beat abstract CSS theory).
-* **Keep schemas strict** (Astro Content Collections with Zod, pytest + AST boundary checks in Python, strict TypeScript).
-* **Ship small, self-contained slices** so every commit leaves the repo buildable, testable, and easy to pick back up after a busy week.
+* **Test layout ideas visually early** with quick mockups rather than guessing in abstract CSS.
+* **Keep schemas strict** (Astro Content Collections with Zod, pytest and AST boundary checks in Python, strict TypeScript).
+* **Work in small slices** so every commit leaves the repo building and passing tests.

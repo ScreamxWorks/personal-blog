@@ -12,14 +12,14 @@ interface Props {
 const { slug, title, summary, category, status, stack, demoUrl } = Astro.props;
 
 const categoryLabel: Record<Props['category'], string> = {
-  flagship: 'Flagship',
-  lab: 'Hobby Lab',
-  experiment: 'Experiment',
+  flagship: 'Software',
+  lab: 'Science Lab',
+  experiment: 'Interactive',
 };
 
 const statusLabel: Record<Props['status'], string> = {
   live: 'Live',
-  'in-progress': 'In Progress',
+  'in-progress': 'In progress',
   planned: 'Planned',
 };
 ---
@@ -27,7 +27,7 @@ const statusLabel: Record<Props['status'], string> = {
 <article class="project-card">
   <div class="meta-row">
     <span class="kind">{categoryLabel[category]}</span>
-    <span>{statusLabel[status]}</span>
+    {status !== 'live' && <span>{statusLabel[status]}</span>}
   </div>
 
   <h3>
@@ -42,14 +42,14 @@ const statusLabel: Record<Props['status'], string> = {
     </div>
 
     <div class="card-actions">
-      <a class="action-link" href={`/projects/${slug}`}>Read notes →</a>
       {
         demoUrl && (
           <a class="action-link demo-link" href={demoUrl} target="_blank" rel="noopener noreferrer">
-            Launch demo ↗
+            Open ↗
           </a>
         )
       }
+      <a class="action-link" href={`/projects/${slug}`}>Notes →</a>
     </div>
   </div>
 </article>
@@ -59,7 +59,7 @@ const statusLabel: Record<Props['status'], string> = {
     background: var(--bg-elevated);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    padding: 22px 24px;
+    padding: 20px 22px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -76,13 +76,11 @@ const statusLabel: Record<Props['status'], string> = {
     justify-content: space-between;
     gap: 8px;
     font-family: var(--font-mono);
-    font-size: 0.73rem;
+    font-size: 0.72rem;
     color: var(--text-faint);
   }
 
   .kind {
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     color: var(--accent);
     font-weight: 500;
   }
@@ -90,7 +88,7 @@ const statusLabel: Record<Props['status'], string> = {
   h3 {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.12rem;
+    font-size: 1.09rem;
     font-weight: 600;
     line-height: 1.32;
     letter-spacing: -0.015em;
@@ -108,8 +106,8 @@ const statusLabel: Record<Props['status'], string> = {
   p {
     margin: 0;
     color: var(--text-muted);
-    font-size: 0.95rem;
-    line-height: 1.58;
+    font-size: 0.94rem;
+    line-height: 1.56;
   }
 
   .card-bottom {
@@ -123,7 +121,7 @@ const statusLabel: Record<Props['status'], string> = {
   .card-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 14px;
+    gap: 16px;
     font-family: var(--font-mono);
     font-size: 0.76rem;
   }

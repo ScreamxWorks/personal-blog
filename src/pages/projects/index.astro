@@ -7,31 +7,36 @@ const allProjects = (await getCollection('projects')).sort(
   (a, b) => a.data.order - b.data.order
 );
 
-const flagship = allProjects.filter((p) => p.data.category === 'flagship');
-const experimentsAndLabs = allProjects.filter((p) => p.data.category !== 'flagship');
+const liveProjects = allProjects.filter((p) => p.data.status === 'live');
+const upcomingProjects = allProjects.filter((p) => p.data.status !== 'live');
+
+const statusLabel = {
+  live: 'Live',
+  'in-progress': 'In progress',
+  planned: 'Planned',
+} as const;
 ---
 
 <BaseLayout
   title="Projects"
-  description="Open-source flagship apps, homelab tools, and standalone browser experiments."
+  description="Interactive browser simulations, small canvas games, and software projects."
 >
-  <header>
-    <p class="eyebrow">Workshop index</p>
-    <h1 class="page-title">Projects &amp; Interactive Experiments</h1>
+  <header class="page-header">
+    <h1 class="page-title">Projects</h1>
     <p class="page-lead">
-      Every major project lives in its own MIT-licensed repository. Standalone browser experiments
-      run completely self-contained with zero login and zero tracking.
+      Browser-based simulations, small games, and software tools. Everything in the first section
+      runs directly in your browser with no login.
     </p>
   </header>
 
   <section class="section">
     <div class="section-head">
-      <h2 class="section-title">Flagship Apps &amp; Tools</h2>
+      <h2 class="section-title">Interactive Tools &amp; Games</h2>
     </div>
 
     <div class="grid-2">
       {
-        flagship.map((project) => (
+        liveProjects.map((project) => (
           <ProjectCard
             slug={project.id}
             title={project.data.title}
@@ -46,25 +51,25 @@ const experimentsAndLabs = allProjects.filter((p) => p.data.category !== 'flagsh
     </div>
   </section>
 
-  <section class="section">
-    <div class="section-head">
-      <h2 class="section-title">Interactive Science &amp; Systems Labs</h2>
-    </div>
+  {
+    upcomingProjects.length > 0 && (
+      <section class="section" id="upcoming">
+        <div class="section-head">
+          <h2 class="section-title">In Progress &amp; Planned</h2>
+        </div>
 
-    <div class="grid-2">
-      {
-        experimentsAndLabs.map((project) => (
-          <ProjectCard
-            slug={project.id}
-            title={project.data.title}
-            summary={project.data.summary}
-            category={project.data.category}
-            status={project.data.status}
-            stack={project.data.stack}
-            demoUrl={project.data.demoUrl}
-          />
-        ))
-      }
-    </div>
-  </section>
+        <ul class="index-list">
+          {upcomingProjects.map((project) => (
+            <li class="index-row">
+              <a class="index-row-link" href={`/projects/${project.id}`}>
+                <h3 class="index-row-title">{project.data.title}</h3>
+                <p class="index-row-desc">{project.data.summary}</p>
+              </a>
+              <span class="index-row-meta">{statusLabel[project.data.status]}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
 </BaseLayout>

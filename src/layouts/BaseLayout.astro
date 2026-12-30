@@ -55,7 +55,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
     <footer class="site-footer">
       <div class="site-wrap footer-inner">
-        <span>{SITE.author} · Built with Astro · Self-hosted on Proxmox</span>
+        <span>{SITE.author} · {SITE.location} · Self-hosted on Proxmox</span>
         <div class="footer-links">
           <a href={SITE.social.github} rel="noopener noreferrer" target="_blank">GitHub</a>
           <a href={SITE.social.linkedin} rel="noopener noreferrer" target="_blank">LinkedIn</a>

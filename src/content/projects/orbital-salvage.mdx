@@ -1,26 +1,24 @@
 ---
 title: "Orbital Salvage"
-summary: "A single-file gravity-well slingshot arcade game — Newtonian trajectory preview, gravity wells, scrap combos, and procedural Web Audio SFX, all in one HTML file."
+summary: "Single-file gravity-well slingshot game with Newtonian trajectory preview, scrap combos, and synthesized Web Audio sound effects."
 category: "experiment"
 status: "live"
 stack: ["HTML5 Canvas", "JavaScript", "Web Audio API"]
 demoUrl: "/experiments/orbital-salvage.html"
-featured: false
+featured: true
 order: 4
 ---
 
 ## Overview
 
-**Orbital Salvage** is a zero-dependency 2D arcade game packed into a single self-contained HTML file. You slingshot a salvage drone from a space station across five handcrafted levels, plotting courses through Newtonian gravity wells — the dotted trajectory preview simulates the exact same physics the flight uses, so what you see is what you get. Grab scrap pods for combo multipliers, dodge planetary surfaces and black hole event horizons, and dock at the extraction beacon before your fuel runs out. Every visual, and every thrust/pickup/crash sound effect, is generated live with Canvas 2D and the Web Audio API — no sprites, no audio files, no build step.
+**Orbital Salvage** is a 2D gravity slingshot game packed into a single self-contained HTML file with no external assets. You launch a salvage drone from a station across five levels, plotting courses around Newtonian gravity wells. The dotted trajectory preview runs the same physics step as actual flight, so your launch path matches what you aim. Collect scrap pods for combo multipliers, avoid planets and black hole horizons, and brake into the extraction beacon before fuel runs dry.
+
+All graphics and sound effects are generated at runtime with Canvas 2D and the Web Audio API.
 
 ## Controls
 
-* **Launch:** Click & drag to aim the slingshot, release to fire
+* **Launch:** Click and drag to aim the slingshot, release to fire
 * **Manoeuvre:** `↑` / `↓` / `←` / `→` or `WASD` (burns fuel)
-* **Dock:** Enter the beacon under the speed limit — brake with reverse thrust
+* **Dock:** Enter the beacon under the speed limit using reverse thrust to brake
 * **Retry:** `R` at any time
-* **Mobile:** Drag to aim and tap to advance screens; an on-screen thruster pad appears automatically on touch devices.
-
-## Why it lives in `public/experiments/`
-
-Standalone browser experiments are deliberately kept visually isolated from the main site's Warm Workshop design system. Orbital Salvage leans into a glowing vector arcade aesthetic that suits the game without touching the calm reading experience on the rest of the site.
+* **Mobile:** Drag to aim and tap to advance screens; an on-screen thruster pad appears automatically on touch devices

@@ -1,25 +1,25 @@
 ---
 title: "Shift Noise Exposure & Hearing Protection Modeler"
-summary: "Interactive 8-hour shift noise exposure calculator comparing 3 dB (NIOSH / AU WHS) and 5 dB (OSHA PEL) exchange rates, per-task dose drivers, and NIOSH-derated hearing protection."
+summary: "8-hour shift noise calculator comparing 3 dB (NIOSH / AU WHS) and 5 dB (OSHA PEL) exchange rates, per-task dose breakdown, and NIOSH-derated hearing protection."
 category: "experiment"
 status: "live"
 stack: ["HTML5 Canvas", "JavaScript", "Occupational Hygiene"]
 demoUrl: "/experiments/noise-exposure-tool.html"
-featured: false
-order: 5
+featured: true
+order: 3
 ---
 
 ## Overview
 
-The **Shift Noise Exposure & Hearing Protection Modeler** lets you build an 8-hour (or extended) workday from individual noise tasks—or start from presets like *Metal Fabrication Shop*, *Underground Mining Crew*, and *Bottling Line*—and see immediately how each task contributes to total daily dose.
+Build an 8-hour (or extended) shift from individual noise tasks, or start from presets like *Metal Fabrication Shop*, *Underground Mining Crew*, and *Bottling Line*, and see how each task drives the total daily dose.
 
-## What you can explore
+## What you can try
 
-* **Side-by-side exchange rates:** Compare exact logarithmic summation under the **3 dB / 85 dBA** convention (NIOSH / Australian WHS L<sub>EX,8h</sub>) against the **5 dB / 90 dBA** convention (OSHA PEL TWA<sub>8h</sub>).
-* **Shift timeline & dose drivers:** Visualise task durations across the shift and spot which single loud task dominates the daily noise dose—even when it only lasts a fraction of the day.
+* **Side-by-side exchange rates:** Compare logarithmic summation under **3 dB / 85 dBA** (NIOSH / Australian WHS L<sub>EX,8h</sub>) against **5 dB / 90 dBA** (OSHA PEL TWA<sub>8h</sub>).
+* **Shift timeline & dose drivers:** Plot task durations across the shift to see how a single loud task can dominate the day's dose even over a short window.
 * **Hearing protection (PPE) derating:** Test earplugs, earmuffs, or dual protection with adjustable NIOSH field-retention derating, custom NRR overrides, and a conservative SLC<sub>80</sub> floor.
-* **Snapshot exports:** Download the full task list, calculated TWAs, dose shares, and PPE settings as JSON or CSV.
+* **Export:** Download the task list, calculated TWAs, dose shares, and PPE settings as JSON or CSV.
 
 <div class="callout">
-  <strong>Educational disclaimer:</strong> This interactive tool is an educational model for intuition and learning. It is <em>not</em> a substitute for a qualified occupational hygiene assessment.
+  <strong>Educational disclaimer:</strong> This tool is an educational model for learning and intuition. It is <em>not</em> a substitute for a qualified occupational hygiene assessment.
 </div>

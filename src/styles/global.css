@@ -1,7 +1,6 @@
 /* ==========================================================================
-   WARM WORKSHOP DESIGN SYSTEM — Phase 0 Locked Tokens
-   Fonts: Plus Jakarta Sans (Display) · DM Sans (Body) · IBM Plex Mono (Mono)
-   All fonts self-hosted via @fontsource (zero external CDN requests)
+   Site Design Tokens & Base Styles
+   Self-hosted fonts via @fontsource (zero external CDN requests)
    ========================================================================== */
 
 @import '@fontsource-variable/plus-jakarta-sans';
@@ -19,10 +18,10 @@
 [data-theme='light'] {
   /* Surfaces & Borders */
   --bg: #FAF7F2;
-  --bg-elevated: #F2ECE1;
-  --bg-subtle: #EAE2D3;
+  --bg-elevated: #F3EDE3;
+  --bg-subtle: #EAE2D4;
   --border: #DFD5C4;
-  --border-strong: #C5B69E;
+  --border-strong: #C2B29A;
 
   /* Ink (WCAG AA+ on both --bg and --bg-elevated) */
   --text: #1F1C18;
@@ -34,12 +33,11 @@
   --accent-hover: #8C3417;
   --accent-soft: #F5E4DC;
   --accent-ink: #FAF7F2;
-  --tag-bg: #EDE5D7;
+  --tag-bg: #ECE4D7;
   --tag-text: #4A4238;
   --code-bg: #EFE9DD;
-  --status-ok: #36724A;
 
-  /* Map & Media Tokens */
+  /* Map Tokens */
   --map-land: #E7DFCF;
   --map-water: #DCE6E7;
   --map-stroke: #BFAF97;
@@ -49,12 +47,12 @@
 }
 
 [data-theme='dark'] {
-  /* Surfaces & Borders (warm charcoal-espresso — zero pure #000000) */
+  /* Surfaces & Borders */
   --bg: #191714;
-  --bg-elevated: #221F1B;
-  --bg-subtle: #2B2722;
+  --bg-elevated: #211E1A;
+  --bg-subtle: #2A2621;
   --border: #363029;
-  --border-strong: #4D453B;
+  --border-strong: #51483E;
 
   /* Ink (WCAG AA+ on both --bg and --bg-elevated) */
   --text: #EFEAE1;
@@ -66,12 +64,11 @@
   --accent-hover: #EDA082;
   --accent-soft: #36251E;
   --accent-ink: #191714;
-  --tag-bg: #2B2620;
+  --tag-bg: #2A251F;
   --tag-text: #CFC5B7;
   --code-bg: #231F1B;
-  --status-ok: #6BB381;
 
-  /* Map & Media Tokens */
+  /* Map Tokens */
   --map-land: #29251F;
   --map-water: #1D2527;
   --map-stroke: #463E34;
@@ -91,23 +88,22 @@
   --text-xs: 0.78rem;
   --text-sm: 0.9rem;
   --text-base: 1.03125rem; /* 16.5px */
-  --text-lg: 1.2rem;
-  --text-xl: 1.4rem;
-  --text-2xl: clamp(1.75rem, 3.4vw, 2.25rem);
-  --text-hero: clamp(1.95rem, 4vw, 2.7rem);
+  --text-lg: 1.18rem;
+  --text-xl: 1.32rem;
+  --text-2xl: clamp(1.65rem, 3.2vw, 2.1rem);
+  --text-hero: clamp(1.85rem, 3.8vw, 2.45rem);
 
   --leading-tight: 1.18;
   --leading-snug: 1.32;
-  --leading-body: 1.68;
+  --leading-body: 1.66;
 
-  --container-max: 960px;
+  --container-max: 920px;
   --prose-max: 65ch;
 
-  --radius-sm: 6px;
-  --radius-md: 11px;
-  --radius-pill: 999px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
 
-  --space-section: clamp(3.5rem, 6vw, 4.75rem);
+  --space-section: clamp(3rem, 5.5vw, 4.25rem);
 }
 
 html {
@@ -144,7 +140,7 @@ body {
 
 main {
   flex: 1;
-  padding: clamp(36px, 6vw, 68px) 0 88px;
+  padding: clamp(36px, 5.5vw, 60px) 0 84px;
 }
 
 img,
@@ -195,7 +191,12 @@ a:hover {
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: 0 clamp(20px, 4vw, 36px);
+  padding: 0 clamp(20px, 4vw, 32px);
+}
+
+.page-header {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
 }
 
 .section {
@@ -207,7 +208,9 @@ a:hover {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 22px;
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
 }
 
@@ -222,8 +225,8 @@ a:hover {
 }
 
 .section-more {
-  font-size: 0.92rem;
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
   color: var(--text-muted);
   text-decoration: none;
 }
@@ -232,17 +235,8 @@ a:hover {
   color: var(--accent);
 }
 
-.eyebrow {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--text-faint);
-  margin: 0 0 12px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
 .page-title {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: var(--display-weight);
@@ -254,32 +248,32 @@ a:hover {
 .page-lead {
   margin: 0;
   max-width: 60ch;
-  font-size: 1.06em;
+  font-size: 1.04em;
   color: var(--text-muted);
 }
 
 /* ==========================================================================
-   SHARED COMPONENTS (Cards, Tags, Status Strip, Buttons)
+   SHARED COMPONENTS
    ========================================================================== */
 
 .grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 16px;
 }
 
 .panel-box {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 22px 24px;
+  padding: 20px 22px;
 }
 
 .panel-box h2,
 .panel-box h3 {
   margin: 0 0 12px;
   font-family: var(--font-display);
-  font-size: 1.08rem;
+  font-size: 1.05rem;
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--text);
@@ -294,7 +288,7 @@ a:hover {
 .tag {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: var(--radius-sm);
   background: var(--tag-bg);
   color: var(--tag-text);
@@ -304,47 +298,18 @@ a:hover {
 .track-badge {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
   background: var(--tag-bg);
   color: var(--tag-text);
   white-space: nowrap;
-}
-
-.status-strip {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding: 9px 15px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  color: var(--text-muted);
-  line-height: 1.4;
-}
-
-.status-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--status-ok);
-  flex-shrink: 0;
 }
 
 .btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 15px;
+  padding: 8px 14px;
   border-radius: var(--radius-sm);
   font-family: var(--font-body);
   font-size: 0.92rem;
@@ -375,8 +340,61 @@ a:hover {
 }
 
 /* ==========================================================================
-   POST LIST (Hairline-separated writing rows)
+   INDEX & POST LISTS (Hairline-separated rows)
    ========================================================================== */
+
+.index-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.index-row {
+  border-bottom: 1px solid var(--border);
+  padding: 16px 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 20px;
+  align-items: baseline;
+}
+
+.index-row:first-child {
+  padding-top: 2px;
+}
+
+.index-row-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+
+.index-row-title {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.index-row-link:hover .index-row-title {
+  color: var(--accent);
+}
+
+.index-row-desc {
+  margin: 0;
+  font-size: 0.93rem;
+  color: var(--text-muted);
+  max-width: 64ch;
+}
+
+.index-row-meta {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
 
 .post-list {
   list-style: none;
@@ -385,16 +403,16 @@ a:hover {
 }
 
 .post-item {
-  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
   padding: 18px 0;
   display: grid;
-  grid-template-columns: 112px 1fr auto;
+  grid-template-columns: 108px 1fr auto;
   gap: 8px 20px;
   align-items: baseline;
 }
 
-.post-item:last-child {
-  border-bottom: 1px solid var(--border);
+.post-item:first-child {
+  padding-top: 2px;
 }
 
 .post-item[hidden] {
@@ -417,7 +435,7 @@ a:hover {
 .post-title {
   margin: 0 0 4px;
   font-family: var(--font-display);
-  font-size: 1.07rem;
+  font-size: 1.06rem;
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--text);
@@ -436,7 +454,7 @@ a:hover {
 }
 
 /* ==========================================================================
-   PROSE (65ch Calm Reading Column)
+   PROSE (65ch Reading Column)
    ========================================================================== */
 
 .prose-wrap {
@@ -445,9 +463,9 @@ a:hover {
 }
 
 .prose h2 {
-  margin: 2.3em 0 0.7em;
+  margin: 2.2em 0 0.65em;
   font-family: var(--font-display);
-  font-size: 1.38rem;
+  font-size: 1.34rem;
   font-weight: var(--display-weight);
   letter-spacing: var(--display-ls);
   line-height: 1.28;
@@ -455,9 +473,9 @@ a:hover {
 }
 
 .prose h3 {
-  margin: 1.8em 0 0.55em;
+  margin: 1.75em 0 0.5em;
   font-family: var(--font-display);
-  font-size: 1.14rem;
+  font-size: 1.12rem;
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--text);
@@ -479,8 +497,8 @@ a:hover {
 
 .prose blockquote {
   margin: 1.8em 0;
-  padding: 4px 0 4px 20px;
-  border-left: 3px solid var(--accent);
+  padding: 4px 0 4px 18px;
+  border-left: 2px solid var(--accent);
   color: var(--text-muted);
   font-style: italic;
 }
@@ -490,7 +508,7 @@ a:hover {
   font-size: 0.84em;
   background: var(--code-bg);
   padding: 2px 5px;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .prose pre,
@@ -519,17 +537,17 @@ a:hover {
 .prose hr {
   border: none;
   border-top: 1px solid var(--border);
-  margin: 2.5em 0;
+  margin: 2.4em 0;
 }
 
 .callout {
-  margin: 1.85em 0;
-  padding: 16px 20px;
+  margin: 1.8em 0;
+  padding: 14px 18px;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-left: 3px solid var(--accent);
   border-radius: var(--radius-sm);
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   color: var(--text-muted);
 }
 
@@ -540,6 +558,11 @@ a:hover {
 @media (max-width: 740px) {
   .grid-2 {
     grid-template-columns: 1fr;
+  }
+
+  .index-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
   }
 
   .post-item {

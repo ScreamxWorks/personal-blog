@@ -10,30 +10,32 @@ const spots = spotsData as Spot[];
 
 <BaseLayout
   title="Off the Clock"
-  description="Surf, snow, and wake spots across WA and NZ, competitive sport highlights, and the gaming shelf."
+  description="Favourite WA and NZ surf, snow, and wake spots, sport history, and games."
 >
-  <header>
-    <p class="eyebrow">Outside the terminal</p>
+  <header class="page-header">
     <h1 class="page-title">Off the Clock</h1>
     <p class="page-lead">
-      When I'm away from the keyboard: chasing WA Indian Ocean swell, heading back to New Zealand
-      for snow or flat-water glass, ice hockey history, and late-night co-op sessions.
+      Surf breaks in WA, snow and wakeboarding back in New Zealand, ice hockey history, and games
+      I've spent too many hours on.
     </p>
   </header>
 
   <section class="section">
     <div class="section-head">
-      <h2 class="section-title">Surf, Snow &amp; Wake Map — WA &amp; NZ</h2>
-      <span class="post-date">Click any marker or spot chip to inspect</span>
+      <h2 class="section-title">Spots — WA &amp; NZ</h2>
+      <span class="post-date">Select a marker or spot below</span>
     </div>
 
     <SpotMap spots={spots} />
   </section>
 
   <section class="section">
-    <div class="grid-2">
-      <div class="panel-box">
-        <h2>Sport Highlights</h2>
+    <div class="editorial-cols">
+      <div>
+        <div class="section-head">
+          <h2 class="section-title">Sport</h2>
+        </div>
+
         <ul class="timeline-list">
           {
             sportTimeline.map((item) => (
@@ -49,25 +51,27 @@ const spots = spotsData as Spot[];
         </ul>
       </div>
 
-      <div class="panel-box">
-        <h2>Gaming Shelf &amp; Servers</h2>
+      <div>
+        <div class="section-head">
+          <h2 class="section-title">Gaming</h2>
+        </div>
 
         <div class="gaming-block">
-          <h3>Currently Playing</h3>
+          <h3>Playing lately</h3>
           <ul class="plain-list">
             {gamingData.currentlyPlaying.map((g) => <li>{g}</li>)}
           </ul>
         </div>
 
         <div class="gaming-block">
-          <h3>All-Time Favourites</h3>
+          <h3>All-time favourites</h3>
           <div class="tag-row">
             {gamingData.allTimeFavourites.map((fav) => <span class="tag">{fav}</span>)}
           </div>
         </div>
 
         <div class="gaming-block">
-          <h3>Rig &amp; Homelab</h3>
+          <h3>Setup</h3>
           <dl class="kv-list">
             {
               gamingData.rigAndServers.map((row) => (
@@ -85,6 +89,12 @@ const spots = spotsData as Spot[];
 </BaseLayout>
 
 <style>
+  .editorial-cols {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 40px;
+  }
+
   .timeline-list {
     list-style: none;
     margin: 0;
@@ -92,12 +102,11 @@ const spots = spotsData as Spot[];
   }
 
   .timeline-list li {
-    padding: 12px 0;
-    border-top: 1px solid var(--border);
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
   }
 
   .timeline-list li:first-child {
-    border-top: none;
     padding-top: 2px;
   }
 
@@ -129,14 +138,14 @@ const spots = spotsData as Spot[];
   }
 
   .gaming-block {
-    padding-top: 12px;
-    margin-top: 12px;
+    padding-top: 14px;
+    margin-top: 14px;
     border-top: 1px solid var(--border);
   }
 
   .gaming-block:first-of-type {
     border-top: none;
-    padding-top: 0;
+    padding-top: 2px;
     margin-top: 0;
   }
 
@@ -145,7 +154,7 @@ const spots = spotsData as Spot[];
     font-family: var(--font-mono);
     font-size: 0.74rem;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     color: var(--text-faint);
     font-weight: 500;
   }
@@ -179,5 +188,11 @@ const spots = spotsData as Spot[];
   .kv-list dd {
     margin: 0;
     color: var(--text-muted);
+  }
+
+  @media (max-width: 740px) {
+    .editorial-cols {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

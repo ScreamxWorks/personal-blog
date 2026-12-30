@@ -4,9 +4,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import { SITE } from '../site.config';
 
-const featuredProjects = (await getCollection('projects'))
-  .filter((p) => p.data.featured)
-  .sort((a, b) => a.data.order - b.data.order);
+const allProjects = (await getCollection('projects')).sort(
+  (a, b) => a.data.order - b.data.order
+);
+
+const featuredLive = allProjects.filter((p) => p.data.status === 'live' && p.data.featured);
+const inProgress = allProjects.filter((p) => p.data.status === 'in-progress');
 
 const latestPosts = (await getCollection('blog'))
   .filter((p) => !p.data.draft)
@@ -20,34 +23,23 @@ function formatDate(d: Date): string {
 
 <BaseLayout>
   <section class="hero">
-    <p class="eyebrow">{SITE.heroEyebrow}</p>
-    <h1>
-      Hi, I'm {SITE.author} — I build <span class="hero-accent">calm, local-first tools</span>,
-      experiment with AI workflows, and run a Proxmox homelab.
-    </h1>
+    <h1>Hi, I'm {SITE.author}.</h1>
     <p class="hero-lead">
-      This is my workshop on the web: open-source Python tools like <em>DayTracker</em> for
-      low-friction work and project tracking, interactive chemistry &amp; physics simulations,
-      notes on homelabbing and local AI, plus the surf breaks and hockey rinks that keep it fun.
+      I'm a Kiwi living in Perth with a background in chemistry. This site is where I put the
+      things I build: interactive science visualisations, a couple of small canvas games, notes on
+      my Proxmox home server, and whatever software I'm working on.
     </p>
-
-    <div class="status-strip" aria-label="Hosting status">
-      <span class="status-item">
-        <span class="status-dot" aria-hidden="true"></span>
-        {SITE.statusLine}
-      </span>
-    </div>
   </section>
 
   <section class="section">
     <div class="section-head">
-      <h2 class="section-title">Featured Projects &amp; Interactive Demos</h2>
+      <h2 class="section-title">Interactive Tools &amp; Games</h2>
       <a class="section-more" href="/projects">All projects →</a>
     </div>
 
     <div class="grid-2">
       {
-        featuredProjects.map((project) => (
+        featuredLive.map((project) => (
           <ProjectCard
             slug={project.id}
             title={project.data.title}
@@ -62,14 +54,37 @@ function formatDate(d: Date): string {
     </div>
   </section>
 
-  <section class="section">
-    <div class="section-head">
-      <h2 class="section-title">Latest Writing</h2>
-      <a class="section-more" href="/blog">All writing →</a>
-    </div>
+  {
+    inProgress.length > 0 && (
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title">Currently Building</h2>
+          <a class="section-more" href="/projects#upcoming">See roadmap →</a>
+        </div>
 
-    {
-      latestPosts.length > 0 ? (
+        <ul class="index-list">
+          {inProgress.map((project) => (
+            <li class="index-row">
+              <a class="index-row-link" href={`/projects/${project.id}`}>
+                <h3 class="index-row-title">{project.data.title}</h3>
+                <p class="index-row-desc">{project.data.summary}</p>
+              </a>
+              <span class="index-row-meta">In progress</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    latestPosts.length > 0 && (
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title">Recent Writing</h2>
+          <a class="section-more" href="/blog">All writing →</a>
+        </div>
+
         <ul class="post-list">
           {latestPosts.map((post) => (
             <li class="post-item">
@@ -84,22 +99,20 @@ function formatDate(d: Date): string {
             </li>
           ))}
         </ul>
-      ) : (
-        <p class="panel-box" style="color: var(--text-muted); margin: 0;">
-          First articles are currently in review — check back soon.
-        </p>
-      )
-    }
-  </section>
+      </section>
+    )
+  }
 </BaseLayout>
 
 <style>
   .hero {
-    max-width: 66ch;
+    max-width: 62ch;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--border);
   }
 
   .hero h1 {
-    margin: 0 0 18px;
+    margin: 0 0 14px;
     font-family: var(--font-display);
     font-size: var(--text-hero);
     line-height: var(--leading-tight);
@@ -108,14 +121,10 @@ function formatDate(d: Date): string {
     color: var(--text);
   }
 
-  .hero-accent {
-    color: var(--accent);
-  }
-
   .hero-lead {
-    margin: 0 0 26px;
-    font-size: 1.07em;
+    margin: 0;
+    font-size: 1.06em;
     color: var(--text-muted);
-    max-width: 58ch;
+    line-height: 1.65;
   }
 </style>

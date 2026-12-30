@@ -1,19 +1,18 @@
 ---
 title: "Homelab & Game-Server Control Deck"
-summary: "Lightweight Proxmox and Docker operations deck auditing container hygiene and backup restore drills, plus on-demand dedicated game server controls."
+summary: "Small Proxmox and Docker ops dashboard for checking container hygiene, backup restores, and spinning up dedicated game servers on demand."
 category: "flagship"
 status: "planned"
-stack: ["Python", "Proxmox", "Docker Compose", "JSON Telemetry"]
+stack: ["Python", "Proxmox", "Docker Compose"]
 featured: false
-order: 6
+order: 13
 ---
 
-## Goal
+## What it's for
 
-Planned for **Phase 4**, this companion control deck keeps my Proxmox homelab healthy without turning home ops into a chore—and adds a fun quality-of-life layer for gaming nights with mates.
+A lightweight control panel to keep my Proxmox host tidy and make it easy to spin up dedicated game servers when mates want to play.
 
-## Planned Capabilities
+## Planned features
 
-* **Compose & backup hygiene:** Audits containers for non-root execution, pinned tags, and automated backup restore-verification drills, plus monitors `llama.cpp` and Jellyfin health.
-* **On-demand game server launcher:** Spin up, monitor, back up, and auto-sleep containerised dedicated game servers (Factorio, Valheim, etc.) on demand.
-* **Sanitized public status JSON:** Publishes a tiny, secret-free `/status.json` feeding a live health pill on this website.
+* **Container & backup checks:** Audit containers for non-root execution and pinned image tags, run backup restore checks, and watch `llama.cpp` and Jellyfin health.
+* **On-demand game servers:** Start, monitor, back up, and auto-sleep containerised dedicated servers (Factorio, Valheim, etc.) when nobody is online.

@@ -1,34 +1,34 @@
 ---
 title: "Self-Hosting an Astro Site on Proxmox with Caddy and Cloudflare Tunnel"
-description: "How this website builds into static HTML inside a multi-stage Docker container and serves on ~15 MB of RAM behind Cloudflare Tunnel with zero open home ports."
+description: "How this website builds into static HTML inside a multi-stage Docker container and runs on ~15 MB of RAM behind Cloudflare Tunnel with zero open home ports."
 pubDate: 2026-12-12
 track: "Homelab"
 tags: ["proxmox", "docker", "caddy", "cloudflare-tunnel", "astro"]
 draft: true
 ---
 
-One of the nicest perks of running a Proxmox homelab is owning your own corner of the internet without paying for bloated hosting or exposing your home IP to the world.
+Running a Proxmox server at home makes it straightforward to host your own site without renting cloud VMs or opening ports on your home router.
 
-This site is built with **Astro**, compiled into pure static HTML/CSS/JS inside a multi-stage Docker image, served by **Caddy**, and published through a **Cloudflare Tunnel**—with zero open inbound ports on my router.
+This site is built with **Astro**, compiled into static HTML, CSS, and JS inside a multi-stage Docker image, served by **Caddy**, and exposed through a **Cloudflare Tunnel** with zero open inbound ports.
 
 ## Why static Astro + Caddy?
 
-For a personal digital workshop—projects, writing, interactive browser experiments, and hobby pages—a server-side runtime on every page load is unnecessary complexity.
+For a personal site with project pages, writing, and browser-based simulations, running a server-side application on every page load adds moving parts for no real gain.
 
-* **Fast and zero-bloat:** Every route builds ahead of time, fonts are self-hosted via `@fontsource`, and there are zero third-party tracking scripts.
-* **Tiny memory footprint:** Once the build stage finishes, Node.js is discarded completely. Only the compiled `dist/` directory lands inside `caddy:2-alpine`, sipping roughly 15 MB of RAM.
-* **Domain portability:** Internal links use root-relative paths and `SITE_URL` is injected at build time, so moving or aliasing domains (`roons.dev`, or any future domain) is a one-line change.
+* **Simple and fast:** Every route is pre-rendered at build time, fonts are self-hosted via `@fontsource`, and there are no third-party tracking scripts.
+* **Small memory footprint:** Once the build stage finishes, Node.js is dropped completely. Only the compiled `dist/` directory goes into `caddy:2-alpine`, which uses roughly 15 MB of RAM.
+* **Easy to move domains:** Internal links are root-relative and `SITE_URL` is set at build time, so moving or aliasing domains (`roons.dev`, or anything else later) is a one-line change.
 
-## The request path
+## Request path
 
 ```text
 Internet
   └── Cloudflare Tunnel (TLS + WAF)
         ├── roons.dev             → Astro Static Site (Caddy :8080, ~15 MB RAM)
-        └── demo.roons.dev        → Future Flagship App Sandbox (:8082)
+        └── demo.roons.dev        → Future App Sandbox (:8082)
 ```
 
-Because Cloudflare Tunnel handles public TLS termination, Caddy runs with `auto_https off` and `admin off` on unprivileged port `8080`. That makes it effortless to lock down the container in `docker-compose.yml`:
+Because Cloudflare Tunnel terminates public TLS, Caddy runs with `auto_https off` and `admin off` on unprivileged port `8080`. That makes it easy to lock down the container in `docker-compose.yml`:
 
 ```yaml
 services:
@@ -45,14 +45,14 @@ services:
       - "127.0.0.1:8080:8080"
 ```
 
-## Multi-repo hosting on one Docker LXC
+## Hosting multiple repos on one Docker LXC
 
-Keeping each project in its own independent GitHub repository keeps things tidy without monorepo bloat. On the Proxmox Docker host, each live web app simply gets its own folder, its own container, and its own internal port (`:8080`, `:8081`, and so on). A single `cloudflared` tunnel routes subdomains cleanly to whichever container owns that app.
+Keeping each project in its own GitHub repository avoids turning everything into a monorepo. On the Proxmox Docker host, each web app gets its own folder, container, and internal port (`:8080`, `:8081`, and so on). One `cloudflared` tunnel routes subdomains to whichever container owns that app.
 
-Deploying an update to this site stays boring by design:
+Deploying an update stays simple:
 
 ```bash
 cd ~/personal-blog && git pull && docker compose up -d --build
 ```
 
-No Kubernetes, no mystery managed platform lock-in, and easy to verify end-to-end on a laptop before pushing to GitHub.
+I can verify the exact same container locally before pushing, then pull and rebuild on the server in one command.
