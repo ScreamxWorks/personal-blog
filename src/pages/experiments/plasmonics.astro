@@ -3,183 +3,222 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { wavelengthToHex } from '../../labs/plasmonics/physics/lspr.ts';
 
 /**
- * Accurate visible-spectrum track for the wavelength sliders: a rainbow
- * across 380–750 nm with neutral, muted ends for the invisible UV/IR
- * (invisible light is never faked as a colour). Slider range is 350–1100.
+ * Full lab spectrum track (350–1100 nm): accurate visible rainbow across
+ * 380–750 nm with honest neutral ends for invisible UV and Near-IR.
  */
-const SPECTRUM_MIN = 350;
-const SPECTRUM_MAX = 1100;
-const spectrumStops: string[] = [];
-for (let wl = SPECTRUM_MIN; wl <= SPECTRUM_MAX; wl += 10) {
-  const pct = (((wl - SPECTRUM_MIN) / (SPECTRUM_MAX - SPECTRUM_MIN)) * 100).toFixed(2);
-  spectrumStops.push(`${wavelengthToHex(wl) ?? '#57534B'} ${pct}%`);
+function buildSpectrumTrack(minNm: number, maxNm: number): string {
+  const stops: string[] = [];
+  for (let wl = minNm; wl <= maxNm; wl += 10) {
+    const pct = (((wl - minNm) / (maxNm - minNm)) * 100).toFixed(2);
+    stops.push(`${wavelengthToHex(wl) ?? '#59534B'} ${pct}%`);
+  }
+  return `linear-gradient(90deg, ${stops.join(', ')})`;
 }
-const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
+
+const fullSpectrumTrack = buildSpectrumTrack(350, 1100);
+const visibleRainbowTrack = buildSpectrumTrack(380, 750);
 ---
 
 <BaseLayout
   title="Plasmonics Lab"
-  description="Interactive explainer: why nanoscale gold turns glass ruby red (LSPR), and how HAMR hard drives use a gold antenna to focus laser heat. Built on roons.dev."
+  description="Interactive explainer: why nanoscale gold turns glass ruby red (LSPR), and how HAMR hard drives use a gold antenna to focus laser heat."
 >
   <div class="lab">
-    <header class="page-header lab-header">
-      <h1 class="page-title">The Plasmonics Lab</h1>
-      <p class="page-lead">
-        Tiny pieces of gold turn glass ruby red — and help write data on hard
-        drives. Change one thing, guess what happens, then check.
-      </p>
+    <!-- Compact 1-row top bar: keeps the toy front-and-centre above the fold -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="topbar-title">Plasmonics Lab</span>
+        <div class="chapters" role="tablist" aria-label="Lab chapters">
+          <button
+            class="chapter-pill is-active"
+            data-chapter="lsp"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            aria-controls="pl-panel-lspr"
+          >
+            1 · Ruby Gold
+          </button>
+          <button
+            class="chapter-pill"
+            data-chapter="hamr"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            aria-controls="pl-panel-hamr"
+          >
+            2 · Hard Drive Laser
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-right" id="pl-story-nav">
+        <ol class="story-dots" aria-label="Story steps">
+          <li><button class="story-dot" data-story-beat="1" type="button" title="1 · The Paradox">1</button></li>
+          <li><button class="story-dot" data-story-beat="2" type="button" title="2 · Find the Rhythm">2</button></li>
+          <li><button class="story-dot" data-story-beat="3" type="button" title="3 · Why Red?">3</button></li>
+          <li><button class="story-dot" data-story-beat="4" type="button" title="4 · Out of Sight">4</button></li>
+        </ol>
+        <button id="pl-story-skip" class="mode-toggle" type="button">Full Lab</button>
+      </div>
     </header>
 
-    <div class="chapters" role="tablist" aria-label="Lab chapters">
-      <button
-        class="chapter-btn is-active"
-        data-chapter="lsp"
-        type="button"
-        role="tab"
-        aria-selected="true"
-        aria-controls="pl-panel-lspr"
-      >
-        <span class="chapter-kicker">Part 1</span>
-        Ruby Gold · why nanoscale gold looks red
-      </button>
-      <button
-        class="chapter-btn"
-        data-chapter="hamr"
-        type="button"
-        role="tab"
-        aria-selected="false"
-        aria-controls="pl-panel-hamr"
-      >
-        <span class="chapter-kicker">Part 2</span>
-        Hard Drive Laser · HAMR write heads
-      </button>
-    </div>
-
     <!-- ============ PART 1 · LSPR ============ -->
-    <section id="pl-panel-lspr" role="tabpanel" aria-label="Part 1: Ruby Gold (LSPR)">
-      <div class="story-bar">
-        <ol class="story-dots" aria-label="Story beats">
-          <li>
-            <button class="story-dot" data-story-beat="1" type="button">
-              <span class="story-dot-n" aria-hidden="true">1</span>The Paradox
-            </button>
-          </li>
-          <li>
-            <button class="story-dot" data-story-beat="2" type="button">
-              <span class="story-dot-n" aria-hidden="true">2</span>Find the Rhythm
-            </button>
-          </li>
-          <li>
-            <button class="story-dot" data-story-beat="3" type="button">
-              <span class="story-dot-n" aria-hidden="true">3</span>Why Red?
-            </button>
-          </li>
-          <li>
-            <button class="story-dot" data-story-beat="4" type="button">
-              <span class="story-dot-n" aria-hidden="true">4</span>Out of Sight
-            </button>
-          </li>
-        </ol>
-        <button id="pl-story-skip" class="btn story-skip" type="button">Skip to full lab</button>
-      </div>
-
-      <div id="pl-story" class="story">
-        <div class="story-beat" data-story-beat="1">
-          <h2 class="story-headline">This ruby glass is pure gold.</h2>
-          <p class="story-subline">No red dye. Just gold. Shrink it to see.</p>
-          <div class="story-ctl">
-            <div class="ctl-label">
-              <label for="pl-story-shrink">Shrink the gold</label>
-              <output id="pl-story-shrink-out" class="story-readout" for="pl-story-shrink">1 cm</output>
-            </div>
-            <input id="pl-story-shrink" type="range" min="0" max="1000" step="1" value="0" />
-          </div>
+    <section id="pl-panel-lspr" data-mode="story" role="tabpanel" aria-label="Part 1: Ruby Gold (LSPR)">
+      <!-- Story Header (ultra-short, centered, neal.fun punch) -->
+      <div id="pl-story-head" class="story-head">
+        <div class="story-copy" data-story-beat="1">
+          <h1>This ruby glass is coloured with pure gold.</h1>
+          <p>No red dye. Just gold. Drag to shrink it.</p>
         </div>
-
-        <div class="story-beat" data-story-beat="2" hidden>
-          <h2 class="story-headline">Shine light at a single gold speck.</h2>
-          <p class="story-subline">One colour makes its electrons go wild. Find it.</p>
-          <div class="story-ctl">
-            <div class="ctl-label">
-              <label for="pl-story-wavelength">Light colour</label>
-              <output id="pl-story-wavelength-out" class="pl-band-pill" for="pl-story-wavelength"></output>
-            </div>
-            <input
-              id="pl-story-wavelength"
-              class="pl-range-spectrum"
-              type="range"
-              min="350"
-              max="1100"
-              step="1"
-              value="650"
-              style={`--spectrum-track: ${spectrumTrack}`}
-            />
-            <div class="story-ctl-row">
-              <button id="pl-story-sweep" class="btn" type="button" aria-pressed="false">Sweep</button>
-            </div>
-          </div>
+        <div class="story-copy" data-story-beat="2" hidden>
+          <h1>Shine light on one tiny speck of gold.</h1>
+          <p>One colour makes its electrons go wild. Find it.</p>
         </div>
-
-        <div class="story-beat" data-story-beat="3" hidden>
-          <h2 class="story-headline">Daylight is every colour mixed together.</h2>
-          <p class="story-subline">Gold steals the green. Only red makes it to your eye.</p>
-          <div class="story-ctl">
-            <div class="ctl-label"><span>Now swap in silver.</span></div>
-            <div class="pl-seg" role="group" aria-label="Metal">
-              <button class="pl-seg-btn" type="button" data-story-metal="Au" aria-pressed="true">
-                Gold (Au)
-              </button>
-              <button class="pl-seg-btn" type="button" data-story-metal="Ag" aria-pressed="false">
-                Silver (Ag)
-              </button>
-            </div>
-          </div>
+        <div class="story-copy" data-story-beat="3" hidden>
+          <h1>Daylight is every colour mixed together.</h1>
+          <p>Gold steals the green. Only red makes it to your eye.</p>
         </div>
-
-        <div class="story-beat" data-story-beat="4" hidden>
-          <h2 class="story-headline">Stretch the gold ball into a microscopic Tic-Tac.</h2>
-          <p class="story-subline">Push its sweet spot right past visible red.</p>
-          <div class="story-ctl">
-            <div class="ctl-label">
-              <label for="pl-story-shape">Shape</label>
-              <output id="pl-story-shape-out" class="ctl-value" for="pl-story-shape">Sphere</output>
-            </div>
-            <input id="pl-story-shape" type="range" min="1" max="3.4" step="0.05" value="1" />
-          </div>
+        <div class="story-copy" data-story-beat="4" hidden>
+          <h1>Stretch the gold ball into a microscopic Tic-Tac.</h1>
+          <p>Watch its sweet spot slide right out of human vision.</p>
         </div>
       </div>
 
-      <div id="pl-story-reaction" class="story-reaction" hidden>
-        <p id="pl-story-reaction-text" class="story-reaction-text"></p>
-        <div id="pl-story-reaction-actions" class="story-reaction-actions"></div>
+      <!-- Full Lab Header (only visible in Full Lab mode) -->
+      <div id="pl-lab-head" class="lab-head" hidden>
+        <p id="pl-prompt" class="pl-prompt">
+          <strong>Sandbox:</strong> tune the light, swap metals, or save a curve to compare.
+        </p>
+        <div class="pl-pills" aria-label="Scenarios">
+          <button class="pl-pill" type="button" data-scenario="ruby">Ruby gold (water)</button>
+          <button class="pl-pill" type="button" data-scenario="silver">Yellow silver (water)</button>
+          <button class="pl-pill" type="button" data-scenario="rod">Gold nanorod (IR)</button>
+          <button class="pl-pill" type="button" data-scenario="hamr">830 nm HAMR antenna</button>
+        </div>
       </div>
 
-      <p id="pl-prompt" class="pl-prompt">
-        <strong>Try this:</strong> drag the light toward green and watch the
-        gold electrons swing.
-      </p>
-
-      <div class="pl-pills" aria-label="Scenarios">
-        <button class="pl-pill" type="button" data-scenario="ruby">Ruby gold (water)</button>
-        <button class="pl-pill" type="button" data-scenario="silver">Yellow silver (water)</button>
-        <button class="pl-pill" type="button" data-scenario="rod">Gold nanorod (infrared)</button>
-        <button class="pl-pill" type="button" data-scenario="hamr">Hard-drive antenna (830 nm)</button>
-      </div>
-
-      <div class="lab-grid">
-        <div>
+      <!-- Main Stage + Optional Full Lab Sidebar -->
+      <div class="lab-grid" id="pl-lab-grid">
+        <div class="stage-col">
           <div class="stage-panel">
             <canvas
               id="pl-stage-canvas"
-              aria-label="Animated view of light hitting a metal nanoparticle and its electrons swinging. A text summary of the current measurement appears below the spectrum."
+              aria-label="Interactive plasmonics stage showing gold nanoparticles responding to light."
             ></canvas>
           </div>
-          <p class="stage-caption">
-            Schematic · electron motion slowed &amp; exaggerated · colours approximate
+
+          <!-- Story Controls live directly UNDER the stage so your eyes stay on the visual -->
+          <div id="pl-story-controls" class="story-deck">
+            <!-- Beat 1 Control -->
+            <div class="story-ctl-panel" data-story-beat="1">
+              <div class="deck-row">
+                <label class="deck-label" for="pl-story-shrink">Shrink the gold</label>
+                <output id="pl-story-shrink-out" class="deck-readout" for="pl-story-shrink">1 cm</output>
+              </div>
+              <input
+                id="pl-story-shrink"
+                class="tactile-range range-gold"
+                type="range"
+                min="0"
+                max="1000"
+                step="1"
+                value="0"
+              />
+              <div class="scale-ticks" aria-hidden="true">
+                <span>1 cm (ingot)</span>
+                <span>100 µm (hair)</span>
+                <span>500 nm (light wave)</span>
+                <span>24 nm (ruby!)</span>
+              </div>
+            </div>
+
+            <!-- Beat 2 Control (full vivid visible rainbow 380–750 nm) -->
+            <div class="story-ctl-panel" data-story-beat="2" hidden>
+              <div class="deck-row">
+                <label class="deck-label" for="pl-story-wavelength">Tune the light colour</label>
+                <div class="deck-row-right">
+                  <output id="pl-story-wavelength-out" class="pl-band-pill" for="pl-story-wavelength">660 nm · Red</output>
+                  <button id="pl-story-sweep" class="btn btn-compact" type="button" aria-pressed="false">Auto-sweep</button>
+                </div>
+              </div>
+              <input
+                id="pl-story-wavelength"
+                class="tactile-range range-spectrum"
+                type="range"
+                min="380"
+                max="750"
+                step="1"
+                value="660"
+                style={`--spectrum-track: ${visibleRainbowTrack}`}
+              />
+              <div class="scale-ticks" aria-hidden="true">
+                <span>Violet (380 nm)</span>
+                <span>Blue</span>
+                <span>Green</span>
+                <span>Red (750 nm)</span>
+              </div>
+            </div>
+
+            <!-- Beat 3 Control (Big tactile Gold vs Silver swap cards) -->
+            <div class="story-ctl-panel" data-story-beat="3" hidden>
+              <div class="deck-row">
+                <span class="deck-label">Swap the metal inside the glass:</span>
+              </div>
+              <div class="metal-cards" role="group" aria-label="Choose metal">
+                <button class="metal-card" type="button" data-story-metal="Au" aria-pressed="true">
+                  <span class="metal-swatch swatch-au" aria-hidden="true"></span>
+                  <span class="metal-card-text">
+                    <strong>Gold (Au)</strong>
+                    <small>Steals green → looks ruby red</small>
+                  </span>
+                </button>
+                <button class="metal-card" type="button" data-story-metal="Ag" aria-pressed="false">
+                  <span class="metal-swatch swatch-ag" aria-hidden="true"></span>
+                  <span class="metal-card-text">
+                    <strong>Silver (Ag)</strong>
+                    <small>Try clicking to see what changes</small>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Beat 4 Control (Smooth Sphere → Nanorod stretch) -->
+            <div class="story-ctl-panel" data-story-beat="4" hidden>
+              <div class="deck-row">
+                <label class="deck-label" for="pl-story-shape">Stretch into a nanorod</label>
+                <output id="pl-story-shape-out" class="deck-readout" for="pl-story-shape">Sphere (1.0×)</output>
+              </div>
+              <input
+                id="pl-story-shape"
+                class="tactile-range range-accent"
+                type="range"
+                min="1"
+                max="3.4"
+                step="0.02"
+                value="1"
+              />
+              <div class="scale-ticks" aria-hidden="true">
+                <span>Sphere (1.0×)</span>
+                <span>Short rod (2.0×)</span>
+                <span>Infrared antenna (3.1×)</span>
+              </div>
+            </div>
+
+            <!-- Smooth non-jumping discovery payoff bar underneath the control -->
+            <div id="pl-story-reaction" class="story-reaction" data-visible="false" aria-live="polite">
+              <p id="pl-story-reaction-text" class="story-reaction-text"></p>
+              <div id="pl-story-reaction-actions" class="story-reaction-actions"></div>
+            </div>
+          </div>
+
+          <p class="stage-caption" id="pl-stage-caption">
+            Schematic view · electron motion slowed &amp; exaggerated · colours approximate
           </p>
         </div>
 
-        <aside class="controls panel-box" aria-label="Experiment controls">
+        <!-- Full Lab Controls Sidebar (hidden during Guided Story) -->
+        <aside class="controls panel-box" id="pl-controls-aside" aria-label="Experiment controls" hidden>
           <h2>Light</h2>
           <div class="ctl">
             <div class="ctl-label">
@@ -188,19 +227,19 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
             </div>
             <input
               id="pl-wavelength"
-              class="pl-range-spectrum"
+              class="tactile-range tactile-range-sm range-spectrum"
               type="range"
               min="350"
               max="1100"
               step="1"
               value="650"
-              style={`--spectrum-track: ${spectrumTrack}`}
+              style={`--spectrum-track: ${fullSpectrumTrack}`}
             />
             <div class="ctl-row">
               <label class="sr-only" for="pl-wavelength-num">Light wavelength in nanometres</label>
               <input id="pl-wavelength-num" type="number" min="350" max="1100" step="1" value="650" />
               <span class="ctl-unit">nm</span>
-              <button id="pl-sweep" class="btn" type="button" aria-pressed="false">Sweep</button>
+              <button id="pl-sweep" class="btn btn-compact" type="button" aria-pressed="false">Sweep</button>
             </div>
           </div>
 
@@ -218,12 +257,12 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
               <label for="pl-shape">Shape</label>
               <output id="pl-shape-out" class="ctl-value" for="pl-shape"></output>
             </div>
-            <input id="pl-shape" type="range" min="1" max="3.4" step="0.05" value="1" />
+            <input id="pl-shape" class="tactile-range tactile-range-sm range-accent" type="range" min="1" max="3.4" step="0.02" value="1" />
           </div>
 
           <div class="ctl">
-            <div class="ctl-label"><span>What's around it</span></div>
-            <div class="pl-seg pl-seg-3" role="group" aria-label="What's around the particle">
+            <div class="ctl-label"><span>Surroundings</span></div>
+            <div class="pl-seg pl-seg-3" role="group" aria-label="Surrounding medium">
               <button class="pl-seg-btn" type="button" data-medium-ri="1.00" aria-pressed="false">Air</button>
               <button class="pl-seg-btn" type="button" data-medium-ri="1.33" aria-pressed="true">Water</button>
               <button class="pl-seg-btn" type="button" data-medium-ri="1.52" aria-pressed="false">Glass</button>
@@ -232,10 +271,10 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
 
           <h2>Compare &amp; playback</h2>
           <div class="pl-btn-row">
-            <button id="pl-pin" class="btn" type="button">Save to compare</button>
-            <button id="pl-peaks-toggle" class="btn" type="button" aria-pressed="false">Show peak</button>
-            <button id="pl-pause" class="btn" type="button" aria-pressed="false">Pause</button>
-            <button id="pl-reset" class="btn" type="button">Reset</button>
+            <button id="pl-pin" class="btn btn-compact" type="button">Save to compare</button>
+            <button id="pl-peaks-toggle" class="btn btn-compact" type="button" aria-pressed="false">Show peak</button>
+            <button id="pl-pause" class="btn btn-compact" type="button" aria-pressed="false">Pause</button>
+            <button id="pl-reset" class="btn btn-compact" type="button">Reset</button>
           </div>
 
           <button
@@ -254,7 +293,7 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
                 <label for="pl-dia">Particle diameter</label>
                 <output id="pl-dia-out" class="ctl-value" for="pl-dia"></output>
               </div>
-              <input id="pl-dia" type="range" min="10" max="120" step="2" value="24" />
+              <input id="pl-dia" class="tactile-range tactile-range-sm range-accent" type="range" min="10" max="120" step="2" value="24" />
             </div>
 
             <div class="ctl">
@@ -262,7 +301,7 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
                 <label for="pl-pol">Light polarisation vs rod axis</label>
                 <output id="pl-pol-out" class="ctl-value" for="pl-pol"></output>
               </div>
-              <input id="pl-pol" type="range" min="0" max="90" step="1" value="0" />
+              <input id="pl-pol" class="tactile-range tactile-range-sm range-accent" type="range" min="0" max="90" step="1" value="0" />
               <p class="ctl-hint">0° drives the long axis, 90° the short axis. A sphere ignores this.</p>
             </div>
 
@@ -271,7 +310,7 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
                 <label for="pl-ri">Refractive index (exact)</label>
                 <output id="pl-ri-out" class="ctl-value" for="pl-ri"></output>
               </div>
-              <input id="pl-ri" type="range" min="1" max="1.75" step="0.01" value="1.33" />
+              <input id="pl-ri" class="tactile-range tactile-range-sm range-accent" type="range" min="1" max="1.75" step="0.01" value="1.33" />
             </div>
 
             <div class="pl-readouts" aria-label="Technical readouts">
@@ -285,22 +324,20 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
             <details class="pl-how">
               <summary>How this is calculated</summary>
               <p>
-                The spectrum is an <strong>illustrative</strong> empirical model:
-                Lorentzian peaks for the transverse and longitudinal plasmon
-                modes plus an interband-absorption shoulder, tuned so gold sits
-                near 520&nbsp;nm and silver near 400&nbsp;nm in water. The
-                animation uses a driven, damped harmonic oscillator
-                (response&nbsp;∝&nbsp;1/(ω₀²&nbsp;−&nbsp;ω²&nbsp;−&nbsp;iγω)),
-                whose phase lag passes through 90° at resonance. Cuvette colours
-                are approximate. This is <em>not</em> a Drude/Mie solver and not
-                suitable for optical design.
+                Illustrative empirical model: Lorentzian peaks for the
+                transverse and longitudinal plasmon modes plus an interband
+                shoulder (gold near 520&nbsp;nm, silver near 400&nbsp;nm in
+                water), paired with a driven damped harmonic oscillator whose
+                phase lag crosses 90° at resonance. Not a Drude/Mie solver and
+                not suitable for optical design.
               </p>
             </details>
           </div>
         </aside>
       </div>
 
-      <div class="plot-panel panel-box">
+      <!-- Spectrum Plot (revealed in Beat 4 and Full Lab) -->
+      <div class="plot-panel panel-box" id="pl-plot-panel" hidden>
         <div id="pl-plot"></div>
         <p id="pl-interpret" class="pl-interpret"></p>
       </div>
@@ -309,32 +346,30 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
     <!-- ============ PART 2 · HAMR (Milestone 2) ============ -->
     <section id="pl-panel-hamr" role="tabpanel" aria-label="Part 2: Hard Drive Laser (HAMR)" hidden>
       <div class="panel-box hamr-soon">
-        <h2>Part 2 is coming in Milestone 2</h2>
+        <h2>Part 2 — Hard Drive Laser (Coming Next)</h2>
         <p>
-          The rebuild's second chapter will let you write the word
-          <code>HELLO</code> onto spinning magnetic tracks with a laser focused
-          by a gold nano-antenna — and honestly count neighbour-bit damage
-          instead of guessing. It will also accept the resonance you tuned in
-          Part&nbsp;1 through a bridge button.
+          Next up: carry the 830&nbsp;nm gold nano-antenna straight into a
+          spinning magnetic platter and try writing <code>HELLO</code> cleanly
+          without scorching neighbouring tracks.
         </p>
         <p>
-          Meanwhile, the original single-file build still has a working (and
-          admittedly rough) HAMR write-head demo:
+          Until Milestone 2 lands, you can still play with the rough original
+          1-prompt demo:
           <a href="/experiments/lspr-hamr-sim.html">open the v1 HAMR demo ↗</a>
         </p>
       </div>
     </section>
 
     <p class="pl-disclaimer">
-      Educational simulation with simplified, illustrative models — unsuitable
-      for optical or recording-head design.
+      Educational simulation using simplified illustrative models — not an
+      optical or recording-head design tool.
     </p>
-    <p id="pl-status" class="pl-status" role="status" aria-live="polite"></p>
+    <p id="pl-status" class="sr-only" role="status" aria-live="polite"></p>
   </div>
 </BaseLayout>
 
 <style is:global>
-  /* Spectrum plot (built in JS, so it needs global, prefix-scoped styles) */
+  /* Spectrum SVG styles */
   .pl-svg {
     display: block;
     touch-action: none;
@@ -356,15 +391,23 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
   .pl-band-label { fill: var(--text-faint); }
   .pl-tick { fill: var(--text-faint); }
   .pl-axis-title { fill: var(--text-muted); }
-  .pl-cursor-label { fill: var(--text); }
+  .pl-cursor-label { fill: var(--text); font-weight: 500; }
   .pl-peak-label { fill: var(--text-muted); }
   .pl-gridline {
     stroke: var(--border);
     stroke-width: 1;
   }
+  .pl-area-stop-top {
+    stop-color: var(--accent);
+    stop-opacity: 0.22;
+  }
+  .pl-area-stop-bot {
+    stop-color: var(--accent);
+    stop-opacity: 0.01;
+  }
   .pl-curve {
     stroke: var(--accent);
-    stroke-width: 2;
+    stroke-width: 2.2;
     fill: none;
   }
   .pl-curve-pinned {
@@ -377,12 +420,12 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
     stroke: var(--text);
     stroke-width: 1;
     stroke-dasharray: 2 3;
-    opacity: 0.7;
+    opacity: 0.65;
   }
   .pl-cursor-dot {
     fill: var(--accent);
     stroke: var(--bg-elevated);
-    stroke-width: 1.5;
+    stroke-width: 2;
   }
   .pl-peak-marker { fill: var(--accent); }
   .pl-marker-line {
@@ -395,80 +438,175 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
     font-family: var(--font-mono);
     font-size: 10.5px;
     fill: var(--accent);
+    font-weight: 500;
   }
 </style>
 
 <style>
-  /* Wide workbench breakout inside BaseLayout's 920px column */
   .lab {
     min-width: 0;
   }
   @media (min-width: 1200px) {
     .lab {
-      margin-inline: -100px;
+      margin-inline: -90px;
     }
   }
 
-  .lab-header {
+  /* ---- Compact 1-row top bar ---- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    padding-bottom: 14px;
     margin-bottom: 22px;
+    border-bottom: 1px solid var(--border);
   }
-
-  /* Chapter switcher */
-  .chapters {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 20px;
+  .topbar-left,
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
   }
-  .chapter-btn {
-    appearance: none;
-    text-align: left;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 12px 16px;
-    font-family: var(--font-display);
-    font-size: 0.95rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    color: var(--text-muted);
-    cursor: pointer;
-    line-height: 1.35;
-  }
-  .chapter-btn:hover {
-    border-color: var(--border-strong);
-    color: var(--text);
-  }
-  .chapter-btn.is-active {
-    border-color: var(--accent);
-    color: var(--text);
-    background: var(--accent-soft);
-  }
-  .chapter-kicker {
-    display: block;
+  .topbar-title {
     font-family: var(--font-mono);
-    font-size: 0.7rem;
-    font-weight: 400;
+    font-size: 0.74rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--text-faint);
-    margin-bottom: 2px;
   }
-  .chapter-btn.is-active .chapter-kicker {
+
+  .chapters {
+    display: inline-flex;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .chapter-pill {
+    appearance: none;
+    background: transparent;
+    border: none;
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .chapter-pill:hover {
+    color: var(--text);
+  }
+  .chapter-pill.is-active {
+    background: var(--bg);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+
+  .story-dots {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .story-dot {
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease, transform 140ms ease;
+  }
+  .story-dot:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .story-dot.is-current {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+    transform: scale(1.08);
+  }
+  .story-dot.is-done:not(.is-current) {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .story-dot:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  .mode-toggle {
+    appearance: none;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease;
+  }
+  .mode-toggle:hover {
+    border-color: var(--accent);
     color: var(--accent);
   }
 
-  /* Prompt + scenario pills */
+  /* ---- Centered punchy story header ---- */
+  .story-head {
+    text-align: center;
+    max-width: 680px;
+    margin: 0 auto 20px;
+  }
+  .story-copy h1 {
+    margin: 0 0 8px;
+    font-family: var(--font-display);
+    font-size: clamp(1.55rem, 3.2vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    line-height: 1.15;
+    color: var(--text);
+  }
+  .story-copy p {
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--text-muted);
+  }
+
+  /* ---- Full Lab header ---- */
+  .lab-head {
+    margin-bottom: 16px;
+  }
   .pl-prompt {
-    margin: 0 0 12px;
-    font-size: 1.02rem;
+    margin: 0 0 10px;
+    font-size: 0.96rem;
+    color: var(--text-muted);
+  }
+  .pl-prompt strong {
     color: var(--text);
   }
   .pl-pills {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 16px;
   }
   .pl-pill {
     appearance: none;
@@ -477,41 +615,45 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
     border-radius: 999px;
     padding: 6px 14px;
     font-family: var(--font-body);
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     font-weight: 500;
     color: var(--text-muted);
     cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease;
   }
   .pl-pill:hover {
     border-color: var(--accent);
     color: var(--accent);
   }
 
-  /* Workbench grid */
+  /* ---- Grid: FULL WIDTH in story mode, 2-col in Full Lab ---- */
   .lab-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 330px;
-    gap: 16px;
+    grid-template-columns: 1fr;
+    gap: 18px;
     align-items: start;
     margin-bottom: 16px;
   }
+  [data-mode='lab'] .lab-grid {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
   @media (max-width: 900px) {
-    .lab-grid {
+    [data-mode='lab'] .lab-grid {
       grid-template-columns: 1fr;
     }
   }
 
+  .stage-col {
+    min-width: 0;
+  }
+
   .stage-panel {
     border: 1px solid var(--border);
-    border-radius: var(--radius-md);
+    border-radius: 12px;
     overflow: hidden;
-    background: #191714; /* optical chamber stays dark in both themes */
+    background: #14110E;
     line-height: 0;
-  }
-  .stage-caption {
-    margin: 6px 2px 0;
-    font-size: 0.74rem;
-    color: var(--text-faint);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
   }
   #pl-stage-canvas {
     width: 100%;
@@ -519,15 +661,247 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
     display: block;
   }
 
-  /* Live colour-band pill next to the "Light colour" label */
+  /* ---- Story Control Deck (sits directly under the stage) ---- */
+  .story-deck {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-top: 14px;
+  }
+  @media (max-width: 600px) {
+    .story-deck {
+      padding: 16px 16px;
+    }
+  }
+  .deck-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .deck-row-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .deck-label {
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .deck-readout {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .scale-ticks {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+  }
+
+  /* ---- Custom Tactile Oversized Sliders (neal.fun physical feel!) ---- */
+  .tactile-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 14px;
+    border-radius: 999px;
+    outline: none;
+    cursor: grab;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-strong);
+  }
+  .tactile-range:active {
+    cursor: grabbing;
+  }
+  .tactile-range-sm {
+    height: 10px;
+  }
+  .range-gold {
+    background: linear-gradient(90deg, #E2B652 0%, #D4963A 55%, #A62639 100%);
+    border-color: rgba(0, 0, 0, 0.18);
+  }
+  .range-accent {
+    background: linear-gradient(90deg, var(--bg-subtle) 0%, var(--accent-soft) 100%);
+  }
+  .range-spectrum {
+    background: var(--spectrum-track, var(--bg-subtle));
+    border-color: rgba(0, 0, 0, 0.18);
+  }
+
+  .tactile-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #FAF7F2;
+    border: 3px solid var(--accent);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    transition: transform 120ms ease, box-shadow 120ms ease;
+  }
+  .tactile-range:hover::-webkit-slider-thumb {
+    transform: scale(1.08);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.34);
+  }
+  .tactile-range:active::-webkit-slider-thumb {
+    transform: scale(1.14);
+  }
+  .tactile-range-sm::-webkit-slider-thumb {
+    width: 20px;
+    height: 20px;
+    border-width: 2.5px;
+  }
+  .tactile-range::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #FAF7F2;
+    border: 3px solid var(--accent);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    transition: transform 120ms ease;
+  }
+  .tactile-range-sm::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-width: 2.5px;
+  }
+  .tactile-range:focus-visible::-webkit-slider-thumb {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ---- Beat 3 Big Tactile Gold vs Silver Cards ---- */
+  .metal-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 560px) {
+    .metal-cards {
+      grid-template-columns: 1fr;
+    }
+  }
+  .metal-card {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-align: left;
+    background: var(--bg);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: border-color 140ms ease, transform 120ms ease, background-color 140ms ease;
+  }
+  .metal-card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+  .metal-card[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .metal-swatch {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.55), 0 2px 6px rgba(0, 0, 0, 0.18);
+  }
+  .swatch-au {
+    background: radial-gradient(circle at 32% 32%, #FFF0BD, #D49A32 65%, #7E5312);
+  }
+  .swatch-ag {
+    background: radial-gradient(circle at 32% 32%, #FFFFFF, #B4BBC9 65%, #5E6575);
+  }
+  .metal-card-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .metal-card-text strong {
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    color: var(--text);
+  }
+  .metal-card-text small {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  /* ---- Zero-jump Payoff / Next CTA Footer inside the Story Deck ---- */
+  .story-reaction {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 18px;
+    flex-wrap: wrap;
+    min-height: 54px;
+    opacity: 0;
+    transform: translateY(4px);
+    pointer-events: none;
+    transition: opacity 220ms ease, transform 220ms ease;
+  }
+  .story-reaction[data-visible='true'] {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .story-reaction-text {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .story-reaction-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn-compact {
+    font-size: 0.8rem;
+    padding: 6px 12px;
+  }
+
+  .stage-caption {
+    margin: 8px 4px 0;
+    font-size: 0.74rem;
+    color: var(--text-faint);
+    text-align: center;
+  }
+  [data-mode='lab'] .stage-caption {
+    text-align: left;
+  }
+
+  /* ---- Band pill ---- */
   .pl-band-pill {
     font-family: var(--font-mono);
-    font-size: 0.76rem;
+    font-size: 0.78rem;
+    font-weight: 500;
     color: var(--text);
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 999px;
-    padding: 2px 10px;
+    padding: 3px 11px;
     white-space: nowrap;
   }
   .pl-band-pill[data-region='ultraviolet'],
@@ -536,9 +910,9 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
     font-style: italic;
   }
 
-  /* Controls */
+  /* ---- Full Lab Sidebar Controls ---- */
   .controls h2 {
-    font-size: 0.82rem;
+    font-size: 0.76rem;
     font-family: var(--font-mono);
     font-weight: 500;
     letter-spacing: 0.08em;
@@ -557,20 +931,16 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
     justify-content: space-between;
     align-items: baseline;
     gap: 10px;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     color: var(--text-muted);
-    margin-bottom: 6px;
+    margin-bottom: 7px;
   }
   .ctl-value {
     font-family: var(--font-mono);
-    font-size: 0.8rem;
+    font-size: 0.79rem;
     color: var(--text);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-  }
-  .ctl input[type='range'] {
-    width: 100%;
-    accent-color: var(--accent);
   }
   .ctl-row {
     display: flex;
@@ -579,23 +949,23 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
     margin-top: 8px;
   }
   .ctl-row input[type='number'] {
-    width: 84px;
-    padding: 6px 8px;
+    width: 82px;
+    padding: 5px 8px;
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     background: var(--bg);
     color: var(--text);
     font-family: var(--font-mono);
-    font-size: 0.85rem;
+    font-size: 0.84rem;
   }
   .ctl-unit {
     font-family: var(--font-mono);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
     color: var(--text-faint);
   }
   .ctl-hint {
     margin: 6px 0 0;
-    font-size: 0.78rem;
+    font-size: 0.77rem;
     color: var(--text-faint);
   }
 
@@ -634,10 +1004,6 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
     flex-wrap: wrap;
     gap: 6px;
   }
-  .pl-btn-row .btn {
-    font-size: 0.82rem;
-    padding: 6px 11px;
-  }
 
   .pl-advanced-toggle {
     appearance: none;
@@ -648,7 +1014,7 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
     border-top: 1px solid var(--border);
     padding: 12px 0 0;
     font-family: var(--font-mono);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text-muted);
@@ -686,278 +1052,63 @@ const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
   }
   .pl-ro-k {
     font-family: var(--font-mono);
-    font-size: 0.66rem;
+    font-size: 0.65rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text-faint);
   }
   .pl-ro-v {
     font-family: var(--font-mono);
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     color: var(--text);
     font-variant-numeric: tabular-nums;
   }
 
   .pl-how {
     margin-top: 14px;
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     color: var(--text-muted);
   }
   .pl-how summary {
     cursor: pointer;
     font-family: var(--font-mono);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     color: var(--text-muted);
-  }
-  .pl-how summary:hover {
-    color: var(--accent);
   }
   .pl-how p {
-    margin: 10px 0 0;
+    margin: 8px 0 0;
   }
 
-  /* Plot panel */
+  /* ---- Plot panel ---- */
   .plot-panel {
-    padding: 16px 18px;
+    margin-bottom: 16px;
   }
   .pl-interpret {
-    margin: 12px 0 0;
-    padding-top: 12px;
+    margin: 10px 0 0;
+    padding-top: 10px;
     border-top: 1px solid var(--border);
-    font-size: 0.92rem;
+    font-size: 0.94rem;
     color: var(--text-muted);
-    min-height: 1.66em;
   }
 
-  /* Part 2 teaser */
-  .hamr-soon code {
-    font-family: var(--font-mono);
-    background: var(--code-bg);
-    padding: 2px 6px;
-    border-radius: var(--radius-sm);
+  .hamr-soon h2 {
+    margin-top: 0;
   }
 
   .pl-disclaimer {
-    margin: 26px 0 0;
-    font-family: var(--font-mono);
-    font-size: 0.74rem;
+    margin: 18px 0 0;
+    font-size: 0.76rem;
     color: var(--text-faint);
-  }
-  .pl-status {
-    margin: 8px 0 0;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-    min-height: 1.4em;
+    text-align: center;
   }
 
   .sr-only {
     position: absolute;
     width: 1px;
     height: 1px;
-    padding: 0;
-    margin: -1px;
     overflow: hidden;
-    clip: rect(0, 0, 0, 0);
+    clip: rect(0 0 0 0);
     white-space: nowrap;
-    border: 0;
-  }
-
-  /* ================= Story mode (neal.fun-style guided hook) ================ */
-
-  .story-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px 14px;
-    flex-wrap: wrap;
-    margin-bottom: 18px;
-  }
-  .story-dots {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .story-dot {
-    appearance: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 5px 13px 5px 6px;
-    font-family: var(--font-body);
-    font-size: 0.82rem;
-    font-weight: 500;
-    color: var(--text-muted);
-    cursor: pointer;
-  }
-  .story-dot-n {
-    display: inline-grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    color: var(--text-faint);
-  }
-  .story-dot:hover:not(:disabled) {
-    border-color: var(--border-strong);
-    color: var(--text);
-  }
-  .story-dot.is-current {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--text);
-  }
-  .story-dot.is-current .story-dot-n {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--bg);
-  }
-  .story-dot.is-done .story-dot-n {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  .story-dot:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-  .story-skip {
-    font-size: 0.82rem;
-    padding: 6px 12px;
-  }
-
-  .story {
-    margin-bottom: 18px;
-  }
-  .story-headline {
-    font-family: var(--font-display);
-    font-size: clamp(1.45rem, 3.4vw, 2.15rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    color: var(--text);
-    margin: 6px 0 8px;
-    max-width: 22ch;
-  }
-  .story-subline {
-    margin: 0;
-    font-size: 1.02rem;
-    color: var(--text-muted);
-    max-width: 46ch;
-  }
-  .story-ctl {
-    margin-top: 20px;
-    max-width: 560px;
-  }
-  .story-ctl .ctl-label {
-    margin-bottom: 8px;
-  }
-  .story-readout {
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    color: var(--text);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  .story-ctl-row {
-    display: flex;
-    gap: 8px;
-    margin-top: 10px;
-  }
-  .story-ctl input[type='range'] {
-    width: 100%;
-    accent-color: var(--accent);
-  }
-
-  .story-reaction {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px 18px;
-    flex-wrap: wrap;
-    margin: 4px 0 18px;
-    padding: 14px 18px;
-    background: var(--accent-soft);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-md);
-  }
-  .story-reaction-text {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: 1.02rem;
-    font-weight: 600;
-    color: var(--text);
-    max-width: 52ch;
-  }
-  .story-reaction-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  /* Visible-spectrum slider track: rainbow 380–750 nm, muted UV/IR ends.
-     The gradient itself is computed in the frontmatter from the same
-     wavelength→colour approximation the physics module uses. */
-  .pl-range-spectrum {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    height: 24px;
-    background: transparent;
-    cursor: pointer;
-  }
-  .pl-range-spectrum::-webkit-slider-runnable-track {
-    height: 12px;
-    border-radius: 6px;
-    background: var(--spectrum-track, var(--bg));
-    border: 1px solid var(--border);
-  }
-  .pl-range-spectrum::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 16px;
-    height: 16px;
-    margin-top: -3px;
-    border-radius: 50%;
-    background: var(--bg-elevated);
-    border: 2px solid var(--text);
-    cursor: grab;
-  }
-  .pl-range-spectrum::-moz-range-track {
-    height: 12px;
-    border-radius: 6px;
-    background: var(--spectrum-track, var(--bg));
-    border: 1px solid var(--border);
-  }
-  .pl-range-spectrum::-moz-range-thumb {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--bg-elevated);
-    border: 2px solid var(--text);
-    cursor: grab;
-  }
-  .pl-range-spectrum:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-    border-radius: 8px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .story-reaction,
-    .story-dot,
-    .story-beat {
-      animation: none;
-      transition: none;
-    }
   }
 </style>
 

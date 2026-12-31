@@ -2,12 +2,14 @@
  * Responsive, theme-aware SVG extinction plot (Milestone 1).
  *
  * - Curve styling comes from CSS custom properties (Warm Workshop tokens),
- *   so light/dark switch for free. Colours are never hard-coded.
- * - The curve path is only rebuilt when the *sample* changes; moving the
- *   probe cursor updates a transform + readout, not the whole plot.
- * - UV (<380 nm) and near-IR (>750 nm) regions are shaded and labelled —
- *   never faked as visible colours.
+ *   so light/dark switch for free.
+ * - Includes an accurate visible-spectrum rainbow strip along the X-axis
+ *   (380–750 nm) so non-specialists immediately connect wavelength numbers
+ *   to colours, while UV (<380 nm) and Near-IR (>750 nm) stay neutrally shaded.
+ * - Subtle translucent area fill under the active curve for editorial clarity.
  */
+
+import { wavelengthToHex } from '../physics/lspr.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -61,25 +63,47 @@ export function createSpectrumPlot(options: SpectrumPlotOptions): SpectrumPlot {
 
   let width = 0;
   let height = 0;
-  let margin = { top: 20, right: 16, bottom: 32, left: 46 };
+  let margin = { top: 22, right: 16, bottom: 38, left: 44 };
   let lastData: SpectrumPlotData | null = null;
   let curveSignature = '';
   let disposed = false;
 
-  // Persistent structure (rebuilt on resize only)
+  const uid = `pl-${Math.random().toString(36).slice(2, 7)}`;
+  const areaGradId = `${uid}-area`;
+  const rainbowGradId = `${uid}-rainbow`;
+
+  // Persistent structure
   const svg = svgEl('svg', { class: 'pl-svg', role: 'img' });
+  const defs = svgEl('defs', {});
+
+  // Translucent area gradient under the active curve
+  const areaGrad = svgEl('linearGradient', { id: areaGradId, x1: '0', y1: '0', x2: '0', y2: '1' });
+  areaGrad.append(
+    svgEl('stop', { offset: '0%', class: 'pl-area-stop-top' }),
+    svgEl('stop', { offset: '100%', class: 'pl-area-stop-bot' }),
+  );
+
+  // Accurate visible-spectrum rainbow gradient (380–750 nm) for the X-axis strip
+  const rainbowGrad = svgEl('linearGradient', { id: rainbowGradId, x1: '0%', y1: '0%', x2: '100%', y2: '0%' });
+  for (let wl = 380; wl <= 750; wl += 15) {
+    const pct = (((wl - 380) / (750 - 380)) * 100).toFixed(1);
+    rainbowGrad.appendChild(svgEl('stop', { offset: `${pct}%`, 'stop-color': wavelengthToHex(wl) ?? '#888' }));
+  }
+  defs.append(areaGrad, rainbowGrad);
+
   const gBands = svgEl('g', { class: 'pl-bands' });
   const gGrid = svgEl('g', { class: 'pl-grid' });
+  const gArea = svgEl('path', { class: 'pl-curve-area', fill: `url(#${areaGradId})` });
   const gPinned = svgEl('path', { class: 'pl-curve-pinned', fill: 'none' });
   const gCurve = svgEl('path', { class: 'pl-curve', fill: 'none' });
   const gPeaks = svgEl('g', { class: 'pl-peaks' });
   const gMarker = svgEl('g', { class: 'pl-marker' });
   const gCursor = svgEl('g', { class: 'pl-cursor' });
   const cursorLine = svgEl('line', { class: 'pl-cursor-line' });
-  const cursorDot = svgEl('circle', { class: 'pl-cursor-dot', r: 4 });
+  const cursorDot = svgEl('circle', { class: 'pl-cursor-dot', r: 4.5 });
   const cursorLabel = svgEl('text', { class: 'pl-cursor-label' });
   gCursor.append(cursorLine, cursorDot, cursorLabel);
-  svg.append(gBands, gGrid, gPinned, gCurve, gPeaks, gMarker, gCursor);
+  svg.append(defs, gBands, gGrid, gArea, gPinned, gCurve, gPeaks, gMarker, gCursor);
   container.appendChild(svg);
 
   function xScale(nm: number): number {
@@ -102,32 +126,53 @@ export function createSpectrumPlot(options: SpectrumPlotOptions): SpectrumPlot {
     return parts.join('');
   }
 
+  function areaPath(extinctionAt: (wl: number) => number): string {
+    const base = yScale(0).toFixed(1);
+    const line = curvePath(extinctionAt);
+    return `${line}L${xScale(PLOT_X_MAX).toFixed(1)},${base}L${xScale(PLOT_X_MIN).toFixed(1)},${base}Z`;
+  }
+
   function rebuildStatic(): void {
     gBands.replaceChildren();
     gGrid.replaceChildren();
 
-    // UV band
+    const plotH = height - margin.top - margin.bottom;
+
+    // UV & Near-IR shaded regions
     const uvRight = xScale(380);
     gBands.appendChild(
-      svgEl('rect', { class: 'pl-band', x: margin.left, y: margin.top, width: uvRight - margin.left, height: height - margin.top - margin.bottom }),
+      svgEl('rect', { class: 'pl-band', x: margin.left, y: margin.top, width: uvRight - margin.left, height: plotH }),
     );
-    // Near-IR band
     const irLeft = xScale(750);
     gBands.appendChild(
-      svgEl('rect', { class: 'pl-band', x: irLeft, y: margin.top, width: width - margin.right - irLeft, height: height - margin.top - margin.bottom }),
+      svgEl('rect', { class: 'pl-band', x: irLeft, y: margin.top, width: width - margin.right - irLeft, height: plotH }),
     );
+
+    // Visible-light rainbow strip directly along the X-axis baseline (380–750 nm)
+    gBands.appendChild(
+      svgEl('rect', {
+        x: uvRight,
+        y: height - margin.bottom,
+        width: irLeft - uvRight,
+        height: 4,
+        rx: 2,
+        fill: `url(#${rainbowGradId})`,
+        opacity: 0.9,
+      }),
+    );
+
     const uvLabel = svgEl('text', { class: 'pl-band-label', x: margin.left + 4, y: margin.top + 12 });
     uvLabel.textContent = 'UV';
-    const irLabel = svgEl('text', { class: 'pl-band-label', x: width - margin.right - 4, y: margin.top + 12, 'text-anchor': 'end' });
-    irLabel.textContent = 'Near-IR';
+    const irLabel = svgEl('text', { class: 'pl-band-label', x: width - margin.right - 6, y: margin.top + 12, 'text-anchor': 'end' });
+    irLabel.textContent = 'Invisible Near-IR';
     gBands.append(uvLabel, irLabel);
 
     // Grid + ticks
-    const tickStep = width >= 620 ? 100 : 200;
+    const tickStep = width >= 600 ? 100 : 200;
     for (let nm = 400; nm <= PLOT_X_MAX; nm += tickStep) {
       const x = xScale(nm);
       gGrid.appendChild(svgEl('line', { class: 'pl-gridline', x1: x, y1: margin.top, x2: x, y2: height - margin.bottom }));
-      const t = svgEl('text', { class: 'pl-tick', x, y: height - margin.bottom + 16, 'text-anchor': 'middle' });
+      const t = svgEl('text', { class: 'pl-tick', x, y: height - margin.bottom + 18, 'text-anchor': 'middle' });
       t.textContent = String(nm);
       gGrid.appendChild(t);
     }
@@ -138,16 +183,17 @@ export function createSpectrumPlot(options: SpectrumPlotOptions): SpectrumPlot {
       t.textContent = v.toFixed(1);
       gGrid.appendChild(t);
     }
-    const yTitle = svgEl('text', { class: 'pl-axis-title', x: 12, y: margin.top + 2, 'text-anchor': 'start' });
-    yTitle.textContent = 'Illustrative extinction (a.u.)';
+    const yTitle = svgEl('text', { class: 'pl-axis-title', x: margin.left, y: margin.top - 7, 'text-anchor': 'start' });
+    yTitle.textContent = 'Light absorbed / scattered (illustrative)';
     gGrid.appendChild(yTitle);
-    const xTitle = svgEl('text', { class: 'pl-axis-title', x: width - margin.right, y: height - 6, 'text-anchor': 'end' });
+    const xTitle = svgEl('text', { class: 'pl-axis-title', x: width - margin.right, y: height - 5, 'text-anchor': 'end' });
     xTitle.textContent = 'Wavelength (nm)';
     gGrid.appendChild(xTitle);
   }
 
   function rebuildCurve(data: SpectrumPlotData): void {
     gCurve.setAttribute('d', curvePath(data.extinctionAt));
+    gArea.setAttribute('d', areaPath(data.extinctionAt));
     if (data.pinned) {
       gPinned.setAttribute('d', curvePath(data.pinned.extinctionAt));
       gPinned.style.display = '';
@@ -160,18 +206,16 @@ export function createSpectrumPlot(options: SpectrumPlotOptions): SpectrumPlot {
   function updatePeaks(data: SpectrumPlotData): void {
     gPeaks.replaceChildren();
     if (!data.showPeaks || !data.peaks) return;
-    const marks: Array<{ lambda: number; name: string }> = [
-      { lambda: data.peaks.lambdaT, name: 'peak' },
-    ];
-    if (data.peaks.lambdaL !== null) marks.push({ lambda: data.peaks.lambdaL, name: 'peak' });
+    const marks: Array<{ lambda: number }> = [{ lambda: data.peaks.lambdaT }];
+    if (data.peaks.lambdaL !== null) marks.push({ lambda: data.peaks.lambdaL });
     for (const m of marks) {
       const x = xScale(m.lambda);
       const y = yScale(Math.min(PLOT_Y_MAX, data.extinctionAt(m.lambda)));
       const tri = svgEl('path', {
         class: 'pl-peak-marker',
-        d: `M${x},${y - 10} l5,8 l-10,0 Z`,
+        d: `M${x},${y - 9} l4.5,7 l-9,0 Z`,
       });
-      const t = svgEl('text', { class: 'pl-peak-label', x, y: y - 14, 'text-anchor': 'middle' });
+      const t = svgEl('text', { class: 'pl-peak-label', x, y: y - 13, 'text-anchor': 'middle' });
       t.textContent = `${Math.round(m.lambda)} nm`;
       gPeaks.append(tri, t);
     }
@@ -188,9 +232,9 @@ export function createSpectrumPlot(options: SpectrumPlotOptions): SpectrumPlot {
     );
     const t = svgEl('text', {
       class: 'pl-marker-label',
-      x: Math.min(width - margin.right - 4, x + 4),
-      y: margin.top + 24,
-      'text-anchor': x > width * 0.75 ? 'end' : 'start',
+      x: Math.min(width - margin.right - 6, x + 6),
+      y: margin.top + 28,
+      'text-anchor': x > width * 0.72 ? 'end' : 'start',
     });
     t.textContent = marker.label;
     gMarker.appendChild(t);
@@ -226,19 +270,18 @@ export function createSpectrumPlot(options: SpectrumPlotOptions): SpectrumPlot {
   }
 
   function handleResize(): void {
-    const nextWidth = Math.max(300, container.clientWidth);
+    const nextWidth = Math.max(280, container.clientWidth);
     if (nextWidth === width) return;
     width = nextWidth;
-    height = width < 480 ? 210 : 250;
-    margin = width < 480 ? { top: 18, right: 12, bottom: 30, left: 40 } : { top: 20, right: 16, bottom: 32, left: 46 };
-    curveSignature = ''; // force curve rebuild at new scale
+    height = width < 480 ? 200 : 230;
+    margin = width < 480 ? { top: 20, right: 12, bottom: 34, left: 38 } : { top: 22, right: 16, bottom: 38, left: 44 };
+    curveSignature = '';
     render();
   }
 
   const observer = new ResizeObserver(handleResize);
   observer.observe(container);
 
-  // Pointer interaction: drag or click to move the probe.
   function probeFromEvent(event: PointerEvent): void {
     const rect = svg.getBoundingClientRect();
     const nm = xInvert(event.clientX - rect.left);

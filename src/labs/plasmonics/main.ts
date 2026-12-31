@@ -1,13 +1,8 @@
 /**
- * Plasmonics Lab browser entry (Milestone 1, Part 1: LSPR).
- *
- * Two modes share one lab store:
- *  - 'story' — the neal.fun-style 4-beat guided hook (state/story.ts).
- *    Each beat shows one headline, one control and one reaction banner.
- *  - 'lab'   — the full workbench (every control + Advanced drawer).
- *
- * Flipping between modes preserves all physics state; the story only
- * owns mode, beat navigation and the Beat-1 shrink scale.
+ * Plasmonics Lab browser entry (Part 1: LSPR — Guided Story + Full Lab).
+ * Mounts the optical-chamber stage + theme-aware SVG spectrum plot, binds
+ * tactile controls, 4-beat guided discovery, sweep, save-to-compare, and
+ * the Advanced drawer. Physics & state remain pure and unit-tested.
  */
 
 import type { LsprResult, LsprSample } from './physics/lspr.ts';
@@ -50,7 +45,6 @@ function signatureOf(state: Readonly<LabState>): string {
   return `${state.metal}|${state.diaNm}|${state.ar.toFixed(2)}|${state.ri.toFixed(2)}`;
 }
 
-/** Spectrum cache keyed by physical inputs — moving the probe reuses it. */
 const spectrumCache = new Map<string, LsprResult>();
 function spectrumFor(state: Readonly<LabState>): LsprResult {
   const key = signatureOf(state);
@@ -62,13 +56,18 @@ function spectrumFor(state: Readonly<LabState>): LsprResult {
   return result;
 }
 
-const SWEEP_NM_PER_SEC = 170;
-const WAVELENGTH_MIN = 350;
-const WAVELENGTH_MAX = 1100;
+const SWEEP_NM_PER_SEC = 140;
+const LAB_WL_MIN = 350;
+const LAB_WL_MAX = 1100;
+const STORY_WL_MIN = 380;
+const STORY_WL_MAX = 750;
 
-/** Gold sphere in water, dia 24 nm — the Beat-2 target sample. */
-const GOLD_TARGET = { metal: 'Au' as const, dia: 24, ar: 1.0, ri: 1.33 };
-const GOLD_TARGET_PEAK_NM = computeLSPR(GOLD_TARGET).lambdaT;
+const GOLD_TARGET_PEAK_NM = computeLSPR({
+  metal: 'Au',
+  dia: 24,
+  ar: 1.0,
+  ri: 1.33,
+}).lambdaT;
 
 interface Scenario {
   id: string;
@@ -82,25 +81,25 @@ const SCENARIOS: Scenario[] = [
     id: 'ruby',
     label: 'Ruby gold (water)',
     patch: { metal: 'Au', ar: 1.0, ri: 1.33, diaNm: 24, wavelengthNm: 650 },
-    announce: 'Gold in water, red light.',
+    announce: 'Gold spheres in water, probed with red light.',
   },
   {
     id: 'silver',
     label: 'Yellow silver (water)',
     patch: { metal: 'Ag', ar: 1.0, ri: 1.33, diaNm: 20, wavelengthNm: 650 },
-    announce: 'Silver in water — see where its sweet spot sits.',
+    announce: 'Silver spheres in water — compare where its peak sits.',
   },
   {
     id: 'rod',
-    label: 'Gold nanorod (infrared)',
+    label: 'Gold nanorod (IR)',
     patch: { metal: 'Au', ar: 3.1, ri: 1.33, diaNm: 40, wavelengthNm: 650 },
-    announce: 'A gold rod — a second sweet spot appears in the infrared.',
+    announce: 'Gold nanorod — a second, near-infrared peak appears.',
   },
   {
     id: 'hamr',
-    label: 'Hard-drive antenna (830 nm)',
+    label: '830 nm HAMR antenna',
     patch: { metal: 'Au', ar: 3.14, ri: 1.33, diaNm: 40, wavelengthNm: 830 },
-    announce: 'A rod tuned to 830 nm — the light hard drives write with.',
+    announce: 'A gold nanorod tuned near 830 nm — the HAMR hard-drive laser.',
   },
 ];
 
@@ -109,11 +108,38 @@ function init(): void {
   const story = createStoryStore();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  // ---- Element handles ----------------------------------------------------
+  // ---- Core handles -------------------------------------------------------
+  const lsprPanel = must('pl-panel-lspr');
   const stageCanvas = must<HTMLCanvasElement>('pl-stage-canvas');
   const plotContainer = must('pl-plot');
+  const plotPanel = must('pl-plot-panel');
   const interpretEl = must('pl-interpret');
   const statusEl = must('pl-status');
+
+  // Story chrome
+  const storyNav = must('pl-story-nav');
+  const storyHead = must('pl-story-head');
+  const labHead = must('pl-lab-head');
+  const storyControls = must('pl-story-controls');
+  const controlsAside = must('pl-controls-aside');
+  const storySkipBtn = must<HTMLButtonElement>('pl-story-skip');
+  const storyDots = Array.from(document.querySelectorAll<HTMLButtonElement>('.story-dot[data-story-beat]'));
+  const storyCopies = Array.from(document.querySelectorAll<HTMLElement>('.story-copy[data-story-beat]'));
+  const storyPanels = Array.from(document.querySelectorAll<HTMLElement>('.story-ctl-panel[data-story-beat]'));
+  const reactionBox = must('pl-story-reaction');
+  const reactionText = must('pl-story-reaction-text');
+  const reactionActions = must('pl-story-reaction-actions');
+
+  const shrinkSlider = must<HTMLInputElement>('pl-story-shrink');
+  const shrinkOut = must('pl-story-shrink-out');
+  const storyWavelength = must<HTMLInputElement>('pl-story-wavelength');
+  const storyWavelengthOut = must('pl-story-wavelength-out');
+  const storySweepBtn = must<HTMLButtonElement>('pl-story-sweep');
+  const storyMetalBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-story-metal]'));
+  const storyShape = must<HTMLInputElement>('pl-story-shape');
+  const storyShapeOut = must('pl-story-shape-out');
+
+  // Lab controls
   const wavelengthSlider = must<HTMLInputElement>('pl-wavelength');
   const wavelengthNum = must<HTMLInputElement>('pl-wavelength-num');
   const wavelengthOut = must('pl-wavelength-out');
@@ -141,47 +167,16 @@ function init(): void {
   const roAmp = must('pl-ro-amp');
   const roPhase = must('pl-ro-phase');
 
-  // Story chrome
-  const storyBlock = must('pl-story');
-  const storySkipBtn = must<HTMLButtonElement>('pl-story-skip');
-  const storyDots = Array.from(
-    document.querySelectorAll<HTMLButtonElement>('.story-dot'),
-  );
-  const storyBeats = Array.from(document.querySelectorAll<HTMLElement>('.story-beat'));
-  const reactionBox = must('pl-story-reaction');
-  const reactionText = must('pl-story-reaction-text');
-  const reactionActions = must('pl-story-reaction-actions');
-  // Beat 1
-  const shrinkSlider = must<HTMLInputElement>('pl-story-shrink');
-  const shrinkOut = must('pl-story-shrink-out');
-  // Beat 2
-  const storyWavelength = must<HTMLInputElement>('pl-story-wavelength');
-  const storyWavelengthOut = must('pl-story-wavelength-out');
-  const storySweepBtn = must<HTMLButtonElement>('pl-story-sweep');
-  // Beat 3
-  const storyMetalBtns = Array.from(
-    document.querySelectorAll<HTMLButtonElement>('[data-story-metal]'),
-  );
-  // Beat 4
-  const storyShape = must<HTMLInputElement>('pl-story-shape');
-  const storyShapeOut = must('pl-story-shape-out');
-
-  // Lab-only blocks hidden while the story runs
-  const promptEl = must('pl-prompt');
-  const pillsEl = document.querySelector<HTMLElement>('.pl-pills');
-  const controlsAside = document.querySelector<HTMLElement>('.controls');
-  const plotPanel = document.querySelector<HTMLElement>('.plot-panel');
-
   const stage = createParticleStage(stageCanvas);
 
-  // ---- UI-only flags --------------------------------------------------------
   let revealPeaks = false;
   let sweeping = false;
   let simTime = 0;
   let lastTick = performance.now();
   let dirty = true;
   let lastPinnedLabel = '';
-  /** Beats solved this session — drives the reaction banners. */
+  let lastMode = '';
+  let renderedReactionBeat: BeatId | null = null;
   const solvedBeats = new Set<BeatId>();
 
   const plot = createSpectrumPlot({
@@ -193,14 +188,16 @@ function init(): void {
     statusEl.textContent = message;
   }
 
-  // ---- Story navigation -----------------------------------------------------
   function applyBeatEntry(beat: BeatId): void {
-    if (beat === 2) {
-      store.set({ ...GOLD_TARGET, wavelengthNm: 650 });
+    sweeping = false;
+    if (beat === 1) {
+      store.set({ metal: 'Au', ar: 1.0, diaNm: 24, ri: 1.33, wavelengthNm: 660 });
+    } else if (beat === 2) {
+      store.set({ metal: 'Au', ar: 1.0, diaNm: 24, ri: 1.33, wavelengthNm: 660 });
     } else if (beat === 3) {
       store.set({ metal: 'Au', ar: 1.0, diaNm: 24, ri: 1.33 });
     } else if (beat === 4) {
-      store.set({ metal: 'Au', ar: 1.0, diaNm: 40, ri: 1.33 });
+      store.set({ metal: 'Au', ar: 1.0, diaNm: 40, ri: 1.33, wavelengthNm: 650 });
     }
   }
 
@@ -208,6 +205,7 @@ function init(): void {
     if (beat > story.get().unlocked) return;
     story.set({ beat });
     applyBeatEntry(beat);
+    renderedReactionBeat = null;
     dirty = true;
   }
 
@@ -218,34 +216,33 @@ function init(): void {
       run: () => gotoBeat(2),
     },
     2: {
-      text: "Hit! ~522 nm green — gold's secret rhythm.",
-      button: 'Wait — why does that make it RED? →',
+      text: 'Boom — ~522 nm green! You found gold’s secret rhythm.',
+      button: 'Why does that make it RED? →',
       run: () => gotoBeat(3),
     },
     3: {
-      text: 'Silver steals blue → leaves yellow. Medieval stained glass used this trick.',
+      text: 'Silver steals blue → leaves bright yellow. Stained-glass makers used this exact trick.',
       button: 'Now stretch it →',
       run: () => gotoBeat(4),
     },
     4: {
-      text: 'Gone — invisible infrared (~830 nm). Modern 30 TB hard drives use this exact gold antenna.',
-      button: '', // Beat 4 has two buttons, handled below.
+      text: 'Gone — invisible infrared (~830 nm). Modern 30 TB hard drives focus lasers with this exact gold antenna.',
+      button: '',
       run: () => {},
     },
   };
 
-  function markSolved(beat: BeatId): void {
-    if (solvedBeats.has(beat)) return;
-    solvedBeats.add(beat);
-    story.solve(beat);
+  function populateReaction(beat: BeatId): void {
+    if (renderedReactionBeat === beat) return;
+    renderedReactionBeat = beat;
     const reaction = REACTION_NEXT[beat];
     reactionText.textContent = reaction.text;
     reactionActions.replaceChildren();
     if (beat === 4) {
       const labBtn = document.createElement('button');
       labBtn.type = 'button';
-      labBtn.className = 'btn';
-      labBtn.textContent = 'Explore Full Lab';
+      labBtn.className = 'btn btn-primary';
+      labBtn.textContent = 'Open Full Lab';
       labBtn.addEventListener('click', () => {
         story.set({ mode: 'lab' });
         dirty = true;
@@ -253,22 +250,29 @@ function init(): void {
       const hamrBtn = document.createElement('button');
       hamrBtn.type = 'button';
       hamrBtn.className = 'btn';
-      hamrBtn.textContent = 'Preview Part 2 →';
+      hamrBtn.textContent = 'Part 2 Preview →';
       hamrBtn.addEventListener('click', () => selectChapter('hamr'));
       reactionActions.append(labBtn, hamrBtn);
     } else {
       const nextBtn = document.createElement('button');
       nextBtn.type = 'button';
-      nextBtn.className = 'btn';
+      nextBtn.className = 'btn btn-primary';
       nextBtn.textContent = reaction.button;
       nextBtn.addEventListener('click', reaction.run);
       reactionActions.append(nextBtn);
     }
-    announce(reaction.text);
+  }
+
+  function markSolved(beat: BeatId): void {
+    if (solvedBeats.has(beat)) return;
+    solvedBeats.add(beat);
+    story.solve(beat);
+    if (beat === 2 && sweeping) sweeping = false;
+    renderedReactionBeat = null;
+    announce(REACTION_NEXT[beat].text);
     dirty = true;
   }
 
-  /** Pure, state-driven solve checks — runs every render. */
   function checkSolves(state: Readonly<LabState>): void {
     const s = story.get();
     if (s.mode !== 'story') return;
@@ -284,13 +288,23 @@ function init(): void {
     }
   }
 
-  // ---- Story chrome sync ------------------------------------------------------
   function syncStoryChrome(): void {
     const s = story.get();
     const inStory = s.mode === 'story';
 
-    storyBlock.hidden = !inStory;
-    storySkipBtn.textContent = inStory ? 'Skip to full lab' : '← Back to story';
+    lsprPanel.dataset.mode = s.mode;
+    storyHead.hidden = !inStory;
+    storyControls.hidden = !inStory;
+    labHead.hidden = inStory;
+    controlsAside.hidden = inStory;
+    plotPanel.hidden = inStory && s.beat !== 4;
+
+    storySkipBtn.textContent = inStory ? 'Full Lab' : '← Guided Story';
+
+    if (lastMode !== s.mode) {
+      lastMode = s.mode;
+      requestAnimationFrame(() => stage.resize());
+    }
 
     for (let i = 0; i < storyDots.length; i++) {
       const dot = storyDots[i];
@@ -302,23 +316,20 @@ function init(): void {
       dot.setAttribute('aria-current', inStory && s.beat === beat ? 'step' : 'false');
     }
 
-    for (const block of storyBeats) {
-      block.hidden = !inStory || Number(block.dataset.storyBeat) !== s.beat;
+    for (const copy of storyCopies) {
+      copy.hidden = !inStory || Number(copy.dataset.storyBeat) !== s.beat;
+    }
+    for (const panel of storyPanels) {
+      panel.hidden = !inStory || Number(panel.dataset.storyBeat) !== s.beat;
     }
 
-    // Reaction banner: only on its own solved beat, story mode only.
     const showReaction = inStory && solvedBeats.has(s.beat);
-    reactionBox.hidden = !showReaction;
-
-    // Lab chrome: hidden during the story (plot returns for Beat 4).
-    const labVisible = !inStory;
-    promptEl.hidden = !labVisible;
-    if (pillsEl) pillsEl.hidden = !labVisible;
-    if (controlsAside) controlsAside.hidden = !labVisible;
-    if (plotPanel) plotPanel.hidden = !labVisible && s.beat !== 4;
+    if (showReaction) {
+      populateReaction(s.beat);
+    }
+    reactionBox.dataset.visible = String(showReaction);
   }
 
-  // ---- Render ----------------------------------------------------------------
   function storyFrame(state: Readonly<LabState>, s: Readonly<StoryState>): AnyStageFrame {
     const result = spectrumFor(state);
     const timeSec = reducedMotion.matches ? 0 : simTime;
@@ -336,7 +347,6 @@ function init(): void {
         timeSec,
       };
     }
-    // Beats 2 & 4 — the classic particle view.
     const modes = sampleModes(sampleOf(state), state.polarisationDeg);
     const response = modeFieldResponse(modes, state.wavelengthNm);
     return {
@@ -352,6 +362,7 @@ function init(): void {
       polarisationDeg: state.polarisationDeg,
       vialRgb: result.rgb,
       vialName: describeVialColor(result.rgb),
+      showVialSwatch: s.beat !== 2,
     };
   }
 
@@ -371,7 +382,6 @@ function init(): void {
     checkSolves(state);
     syncStoryChrome();
 
-    // Spectrum plot (Beat 4 in the story gets the 830 nm HAMR marker).
     const showPlot = !inStory || s.beat === 4;
     if (showPlot) {
       plot.update({
@@ -397,37 +407,35 @@ function init(): void {
           `Probe at ${Math.round(state.wavelengthNm)} nanometres. ` +
           (result.lambdaL !== null
             ? `Peaks near ${Math.round(result.lambdaT)} and ${Math.round(result.lambdaL)} nanometres.`
-            : `Peak near ${Math.round(result.lambdaT)} nanometres.`) +
-          (inStory && s.beat === 4
-            ? ` Marker near ${BEAT4_REF_NM} nanometres (the hard-drive write laser).`
-            : '') +
-          (pinnedResult ? ` Pinned reference peak near ${Math.round(pinnedResult.lambdaT)} nanometres.` : ''),
+            : `Peak near ${Math.round(result.lambdaT)} nanometres.`),
       });
     }
 
-    // Interpretation + stage
     interpretEl.textContent = interpretProbe(result, state.wavelengthNm);
-    stage.render(inStory ? storyFrame(state, s) : {
-      mode: 'particle',
-      wavelengthNm: state.wavelengthNm,
-      amplitude: Math.min(1.4, response.amplitude),
-      phaseLag: response.phaseLag,
-      timeSec: reducedMotion.matches ? 0 : simTime,
-      isRod: result.isRod,
-      ar: state.ar,
-      diaNm: state.diaNm,
-      metal: state.metal,
-      polarisationDeg: state.polarisationDeg,
-      vialRgb: result.rgb,
-      vialName,
-    });
+    stage.render(
+      inStory
+        ? storyFrame(state, s)
+        : {
+            mode: 'particle',
+            wavelengthNm: state.wavelengthNm,
+            amplitude: Math.min(1.4, response.amplitude),
+            phaseLag: response.phaseLag,
+            timeSec: reducedMotion.matches ? 0 : simTime,
+            isRod: result.isRod,
+            ar: state.ar,
+            diaNm: state.diaNm,
+            metal: state.metal,
+            polarisationDeg: state.polarisationDeg,
+            vialRgb: result.rgb,
+            vialName,
+            showVialSwatch: true,
+          },
+    );
 
-    // Controls (two-way sync)
     const wlRounded = Math.round(state.wavelengthNm);
     if (wavelengthSlider.value !== String(wlRounded)) wavelengthSlider.value = String(wlRounded);
     if (document.activeElement !== wavelengthNum) wavelengthNum.value = String(wlRounded);
     const invisible = region !== 'visible';
-    // Colour-band pill only — the nm value lives in the number input, no duplicates.
     wavelengthOut.textContent = `${band}${invisible ? ' · invisible' : ''}`;
     wavelengthOut.dataset.region = region;
 
@@ -449,7 +457,6 @@ function init(): void {
     advancedDrawer.hidden = !state.advanced;
     advancedToggle.setAttribute('aria-expanded', String(state.advanced));
 
-    // Readouts
     roPeak.textContent = `${Math.round(result.lambdaT)} nm`;
     roPeak2.textContent = result.lambdaL !== null ? `${Math.round(result.lambdaL)} nm` : '—';
     roFwhm.textContent =
@@ -459,14 +466,11 @@ function init(): void {
     roAmp.textContent = `${Math.round(Math.min(1, response.amplitude) * 100)}%`;
     roPhase.textContent = `${Math.round((response.phaseLag * 180) / Math.PI)}°`;
 
-    // Pin button + delta (announced once per pin, not every frame)
     if (pinned) {
       pinBtn.textContent = 'Remove saved';
       if (pinned.label !== lastPinnedLabel && pinnedResult) {
         const delta = Math.round(result.lambdaT - pinnedResult.lambdaT);
-        announce(
-          `Comparing with ${pinned.label}: this one peaks ${delta >= 0 ? '+' : ''}${delta} nm from the saved sample.`,
-        );
+        announce(`Comparing with ${pinned.label}: peak shifted ${delta >= 0 ? '+' : ''}${delta} nm.`);
         lastPinnedLabel = pinned.label;
       }
     } else {
@@ -477,18 +481,20 @@ function init(): void {
     peaksBtn.setAttribute('aria-pressed', String(revealPeaks));
     pauseBtn.textContent = state.paused ? 'Play' : 'Pause';
     pauseBtn.setAttribute('aria-pressed', String(state.paused));
-    sweepBtn.textContent = sweeping ? 'Stop sweep' : 'Sweep';
+    sweepBtn.textContent = sweeping ? 'Stop' : 'Sweep';
     sweepBtn.setAttribute('aria-pressed', String(sweeping));
 
-    // ---- Story controls sync ------------------------------------------------
     if (inStory) {
       const shrinkPct = Math.round(s.shrinkProgress * 1000);
       if (shrinkSlider.value !== String(shrinkPct)) shrinkSlider.value = String(shrinkPct);
       shrinkOut.textContent = shrinkReadout(shrinkNmFromProgress(s.shrinkProgress));
 
-      if (storyWavelength.value !== String(wlRounded)) storyWavelength.value = String(wlRounded);
-      storyWavelengthOut.textContent = `${band}${invisible ? ' · invisible' : ''}`;
-      storySweepBtn.textContent = sweeping ? 'Stop sweep' : 'Sweep';
+      const clampedStoryWl = Math.min(STORY_WL_MAX, Math.max(STORY_WL_MIN, wlRounded));
+      if (storyWavelength.value !== String(clampedStoryWl)) {
+        storyWavelength.value = String(clampedStoryWl);
+      }
+      storyWavelengthOut.textContent = `${wlRounded} nm · ${band}`;
+      storySweepBtn.textContent = sweeping ? 'Stop' : 'Auto-sweep';
       storySweepBtn.setAttribute('aria-pressed', String(sweeping));
 
       for (const btn of storyMetalBtns) {
@@ -497,7 +503,7 @@ function init(): void {
 
       if (storyShape.value !== String(state.ar)) storyShape.value = String(state.ar);
       storyShapeOut.textContent =
-        state.ar <= 1.05 ? 'Sphere' : `${state.ar.toFixed(2)}× rod`;
+        state.ar <= 1.05 ? 'Sphere (1.0×)' : `Nanorod (${state.ar.toFixed(2)}×)`;
     }
   }
 
@@ -508,21 +514,24 @@ function init(): void {
     dirty = true;
   });
 
-  // ---- Story control binding ---------------------------------------------------
+  // ---- Story bindings -----------------------------------------------------
   shrinkSlider.addEventListener('input', () => {
     story.set({ shrinkProgress: Number(shrinkSlider.value) / 1000 });
   });
 
   storyWavelength.addEventListener('input', () => {
+    sweeping = false;
     store.set({ wavelengthNm: Number(storyWavelength.value) });
   });
 
   storySweepBtn.addEventListener('click', () => {
     sweeping = !sweeping;
-    if (sweeping && store.get().wavelengthNm >= WAVELENGTH_MAX - 1) {
-      store.set({ wavelengthNm: WAVELENGTH_MIN });
+    if (sweeping) {
+      const cur = store.get().wavelengthNm;
+      if (cur >= STORY_WL_MAX - 2 || cur < STORY_WL_MIN) {
+        store.set({ wavelengthNm: STORY_WL_MIN });
+      }
     }
-    announce(sweeping ? 'Sweeping through the colours…' : 'Sweep stopped.');
     dirty = true;
   });
 
@@ -533,10 +542,14 @@ function init(): void {
   }
 
   storyShape.addEventListener('input', () => {
-    store.set({ ar: Number(storyShape.value) });
+    const ar = Number(storyShape.value);
+    const nextRes = computeLSPR({ ...sampleOf(store.get()), ar });
+    // In Beat 4, track the stretched peak gently with the probe so the particle stays visibly alive
+    store.set({ ar, wavelengthNm: Math.round(nextRes.lambdaL ?? nextRes.lambdaT) });
   });
 
   storySkipBtn.addEventListener('click', () => {
+    sweeping = false;
     story.set({ mode: story.get().mode === 'story' ? 'lab' : 'story' });
     dirty = true;
   });
@@ -549,20 +562,21 @@ function init(): void {
     });
   }
 
-  // ---- Lab control binding --------------------------------------------------------
+  // ---- Lab bindings -------------------------------------------------------
   wavelengthSlider.addEventListener('input', () => {
+    sweeping = false;
     store.set({ wavelengthNm: Number(wavelengthSlider.value) });
   });
   wavelengthNum.addEventListener('change', () => {
+    sweeping = false;
     store.set({ wavelengthNm: Number(wavelengthNum.value) });
   });
 
   sweepBtn.addEventListener('click', () => {
     sweeping = !sweeping;
-    if (sweeping && store.get().wavelengthNm >= WAVELENGTH_MAX - 1) {
-      store.set({ wavelengthNm: WAVELENGTH_MIN });
+    if (sweeping && store.get().wavelengthNm >= LAB_WL_MAX - 1) {
+      store.set({ wavelengthNm: LAB_WL_MIN });
     }
-    announce(sweeping ? 'Sweeping through the colours…' : 'Sweep stopped.');
     dirty = true;
   });
 
@@ -587,10 +601,8 @@ function init(): void {
       const state = store.get();
       const shape = state.ar <= 1.05 ? 'sphere' : 'nanorod';
       const medium = state.ri <= 1.05 ? 'air' : state.ri <= 1.42 ? 'water' : 'glass';
-      const ref = store.pin(
-        `${state.metal === 'Au' ? 'Gold' : 'Silver'} ${shape} in ${medium}`,
-      );
-      announce(`Saved: ${ref.label}. Now change the metal, shape or liquid to compare.`);
+      const ref = store.pin(`${state.metal === 'Au' ? 'Gold' : 'Silver'} ${shape} in ${medium}`);
+      announce(`Saved: ${ref.label}.`);
     }
   });
 
@@ -607,7 +619,7 @@ function init(): void {
     sweeping = false;
     revealPeaks = false;
     store.reset();
-    announce('Back to the start: a gold sphere in water.');
+    announce('Reset to gold sphere in water.');
   });
 
   advancedToggle.addEventListener('click', () => {
@@ -627,12 +639,10 @@ function init(): void {
     });
   }
 
-  // ---- Chapter switcher ---------------------------------------------------------
-  const chapterBtns = Array.from(
-    document.querySelectorAll<HTMLButtonElement>('[data-chapter]'),
-  );
+  // ---- Chapter switcher ---------------------------------------------------
+  const chapterBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-chapter]'));
   const panels: Record<string, HTMLElement> = {
-    lsp: must('pl-panel-lspr'),
+    lsp: lsprPanel,
     hamr: must('pl-panel-hamr'),
   };
   function selectChapter(id: string): void {
@@ -643,27 +653,31 @@ function init(): void {
     }
     panels.lsp.hidden = id !== 'lsp';
     panels.hamr.hidden = id !== 'hamr';
+    storyNav.hidden = id !== 'lsp';
+    if (id === 'lsp') requestAnimationFrame(() => stage.resize());
   }
   for (const btn of chapterBtns) {
     btn.addEventListener('click', () => selectChapter(btn.dataset.chapter ?? 'lsp'));
   }
   selectChapter('lsp');
 
-  // ---- Animation clock -------------------------------------------------------------
+  // ---- Animation clock ----------------------------------------------------
   function tick(now: number): void {
     const dt = Math.min(0.1, (now - lastTick) / 1000);
     lastTick = now;
     const state = store.get();
+    const s = story.get();
 
     if (!document.hidden) {
       if (sweeping) {
+        const minWl = s.mode === 'story' ? STORY_WL_MIN : LAB_WL_MIN;
+        const maxWl = s.mode === 'story' ? STORY_WL_MAX : LAB_WL_MAX;
         const next = state.wavelengthNm + SWEEP_NM_PER_SEC * dt;
-        if (next >= WAVELENGTH_MAX) {
-          store.set({ wavelengthNm: WAVELENGTH_MAX });
+        if (next >= maxWl) {
+          store.set({ wavelengthNm: maxWl });
           sweeping = false;
-          announce('Sweep finished at 1100 nm.');
         } else {
-          store.set({ wavelengthNm: next });
+          store.set({ wavelengthNm: Math.max(minWl, next) });
         }
       }
       if (!state.paused && !reducedMotion.matches) {
@@ -684,6 +698,7 @@ function init(): void {
     dirty = true;
   });
 
+  applyBeatEntry(1);
   render();
   requestAnimationFrame(tick);
 }
