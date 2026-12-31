@@ -5,6 +5,12 @@
  * glowing electrons need contrast (locked spec decision). Everything
  * outside this canvas follows the Warm Workshop theme.
  *
+ * Three render modes share this one canvas:
+ *  - 'particle' — the classic wave-in → particle view (Beat 2, Beat 4, Full Lab)
+ *  - 'shrink'   — Beat 1: a solid gold bar shrinking into nanoparticles
+ *                 while the glass turns from metallic yellow to deep ruby red
+ *  - 'beam'     — Beat 3: daylight in → stolen band → transmitted colour out
+ *
  * Geometry is continuous: dragging the shape slider stretches the particle
  * smoothly from a perfect circle into a capsule nanorod — no jumps. All
  * labels sit at fixed Y coordinates so text never bounces around.
@@ -13,8 +19,10 @@
  */
 
 import { bandName, spectralRegion, wavelengthToHex } from '../physics/lspr.ts';
+import { sizeLabel } from '../state/story.ts';
 
 export interface StageFrame {
+  mode: 'particle';
   wavelengthNm: number;
   /** Normalised oscillator amplitude of the electron cloud (0 ≈ still). */
   amplitude: number;
@@ -35,8 +43,33 @@ export interface StageFrame {
   vialName: string;
 }
 
+/** Beat 1: solid gold shrinking down to nanoparticles. */
+export interface ShrinkStageFrame {
+  mode: 'shrink';
+  /** Current physical size of the gold, nm (1e7 → 24). */
+  sizeNm: number;
+  /** Simulation clock, seconds (frozen when paused / reduced motion). */
+  timeSec: number;
+}
+
+/** Beat 3: white light in, stolen band, transmitted colour out. */
+export interface BeamStageFrame {
+  mode: 'beam';
+  metal: 'Au' | 'Ag';
+  /** Transverse resonance of the current metal — decides the stolen band. */
+  lambdaT: number;
+  /** Approximate transmitted colour, 0–255 per channel. */
+  rgb: [number, number, number];
+  /** Honest name of the transmitted colour (e.g. "Ruby Red"). */
+  transmittedName: string;
+  /** Simulation clock, seconds (frozen when paused / reduced motion). */
+  timeSec: number;
+}
+
+export type AnyStageFrame = StageFrame | ShrinkStageFrame | BeamStageFrame;
+
 export interface ParticleStage {
-  render(frame: StageFrame): void;
+  render(frame: AnyStageFrame): void;
   /** Re-measure the canvas box (call on container resize). */
   resize(): void;
   dispose(): void;
@@ -58,6 +91,9 @@ const CHAMBER = {
   agLight: '#EDEFF4',
   agMid: '#A9ADBB',
   agDark: '#565B6B',
+  // Beat 1 endpoints of the glass colour morph (metallic yellow → deep ruby).
+  glassStart: [214, 182, 96] as const,
+  glassEnd: [148, 20, 44] as const,
 } as const;
 
 /** Visual oscillation rate — real plasmons are ~10^15 Hz; this is slow motion. */
@@ -142,6 +178,35 @@ export function capsulePoints(
 }
 
 /* ==========================================================================
+   Beat 3 beam bands — pure, unit-tested helpers
+   ========================================================================== */
+
+export interface BeamBand {
+  /** Short label used in the "X stolen" callout. */
+  short: string;
+  from: number;
+  to: number;
+  /** Ray colour (drawn on the dark chamber). */
+  color: string;
+}
+
+/** Four honest colour bands across the visible range (380–750 nm). */
+export const BEAM_BANDS: readonly BeamBand[] = [
+  { short: 'Blue', from: 380, to: 495, color: '#8FA6FF' },
+  { short: 'Green', from: 495, to: 565, color: '#7FE08A' },
+  { short: 'Yellow', from: 565, to: 630, color: '#F2C879' },
+  { short: 'Red', from: 630, to: 750, color: '#FF8A7A' },
+];
+
+/** Which visible band a resonance sits in (clamped — off-scale peaks pick an end). */
+export function absorbedBand(lambdaT: number): BeamBand {
+  for (const band of BEAM_BANDS) {
+    if (lambdaT < band.to) return band;
+  }
+  return BEAM_BANDS[BEAM_BANDS.length - 1];
+}
+
+/* ==========================================================================
    Stage view
    ========================================================================== */
 
@@ -152,14 +217,14 @@ export function createParticleStage(canvas: HTMLCanvasElement): ParticleStage {
 
   let cssWidth = 0;
   let cssHeight = 0;
-  let lastFrame: StageFrame | null = null;
+  let lastFrame: AnyStageFrame | null = null;
   let disposed = false;
 
   function measure(): void {
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     cssWidth = Math.max(280, rect.width);
-    cssHeight = Math.max(220, Math.min(400, Math.round(cssWidth * 0.55)));
+    cssHeight = Math.max(220, Math.min(400, Math.round(cssWidth * 0.55)) || 300);
     canvas.width = Math.round(cssWidth * dpr);
     canvas.height = Math.round(cssHeight * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -169,25 +234,39 @@ export function createParticleStage(canvas: HTMLCanvasElement): ParticleStage {
     text: string,
     x: number,
     y: number,
-    opts: { align?: CanvasTextAlign; color?: string; size?: number } = {},
+    opts: { align?: CanvasTextAlign; color?: string; size?: number; bold?: boolean } = {},
   ): void {
-    ctx.font = `${opts.size ?? 12}px "IBM Plex Mono", ui-monospace, monospace`;
+    ctx.font = `${opts.bold ? 'bold ' : ''}${opts.size ?? 12}px "IBM Plex Mono", ui-monospace, monospace`;
     ctx.textAlign = opts.align ?? 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = opts.color ?? CHAMBER.text;
     ctx.fillText(text, x, y);
   }
 
-  function draw(frame: StageFrame): void {
-    const W = cssWidth;
-    const H = cssHeight;
-
-    // Chamber background
-    const bg = ctx.createLinearGradient(0, 0, 0, H);
+  function chamberBackground(): void {
+    const bg = ctx.createLinearGradient(0, 0, 0, cssHeight);
     bg.addColorStop(0, CHAMBER.bgTop);
     bg.addColorStop(1, CHAMBER.bgBottom);
     ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, cssWidth, cssHeight);
+  }
+
+  /** Small deterministic particle scatter (no RNG — stable across frames). */
+  function scatter(count: number, cx: number, cy: number, spread: number): Array<{ x: number; y: number; r: number }> {
+    const pts: Array<{ x: number; y: number; r: number }> = [];
+    for (let i = 0; i < count; i++) {
+      // Golden-angle spiral for even, organic spread.
+      const a = i * 2.399963;
+      const rad = spread * Math.sqrt((i + 0.5) / count);
+      pts.push({ x: cx + rad * Math.cos(a), y: cy + rad * Math.sin(a), r: 2.2 + (i % 3) * 0.9 });
+    }
+    return pts;
+  }
+
+  /* ---- Mode: 'particle' (Beat 2, Beat 4, Full Lab) ---------------------- */
+  function drawParticle(frame: StageFrame): void {
+    const W = cssWidth;
+    const H = cssHeight;
 
     // ---- Fixed layout coordinates (labels never move) --------------------
     const axisY = Math.round(H * 0.46);
@@ -343,6 +422,239 @@ export function createParticleStage(canvas: HTMLCanvasElement): ParticleStage {
     label(`Liquid colour · ${frame.vialName}`, swatchX + swatchW + 12, SWATCH_Y + SWATCH_H / 2);
   }
 
+  /* ---- Mode: 'shrink' (Beat 1 — the Paradox) ---------------------------- */
+  function drawShrink(frame: ShrinkStageFrame): void {
+    const W = cssWidth;
+    const H = cssHeight;
+    const TOP_Y = 16;
+
+    // Log progress 0 (1 cm bar) → 1 (24 nm particle).
+    const t = Math.min(1, Math.max(0, (Math.log10(1e7) - Math.log10(Math.max(24, frame.sizeNm))) / (Math.log10(1e7) - Math.log10(24))));
+
+    const barX = Math.round(W * 0.26);
+    const vialX = Math.round(W * 0.68);
+    const axisY = Math.round(H * 0.5);
+    const unit = Math.min(W, H);
+
+    // ---- Gold bar → nanoparticle cloud ----------------------------------
+    // Bar shrinks over the first 70% of the drag; the cloud takes over after.
+    const barFade = 1 - Math.min(1, Math.max(0, (t - 0.62) / 0.2));
+    const barH = unit * (0.34 - 0.3 * t);
+    if (barFade > 0.02 && barH > 2) {
+      const barW = barH * 1.7;
+      ctx.globalAlpha = barFade;
+      const grad = ctx.createLinearGradient(barX, axisY - barH / 2, barX, axisY + barH / 2);
+      grad.addColorStop(0, CHAMBER.auLight);
+      grad.addColorStop(0.5, CHAMBER.auMid);
+      grad.addColorStop(1, CHAMBER.auDark);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.roundRect(barX - barW / 2, axisY - barH / 2, barW, barH, Math.min(6, barH * 0.2));
+      ctx.fill();
+      // Gleam
+      ctx.strokeStyle = 'rgba(255, 240, 200, 0.5)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(barX - barW * 0.36, axisY - barH * 0.28);
+      ctx.lineTo(barX + barW * 0.3, axisY - barH * 0.28);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Nanoparticle cloud appears as the bar breaks apart.
+    const cloudT = Math.min(1, Math.max(0, (t - 0.62) / 0.25));
+    if (cloudT > 0.02) {
+      const pts = scatter(Math.round(4 + 10 * cloudT), barX, axisY, unit * 0.14);
+      ctx.globalAlpha = cloudT;
+      for (const p of pts) {
+        const g = ctx.createRadialGradient(p.x, p.y, 0.4, p.x, p.y, p.r * 3.2);
+        g.addColorStop(0, 'rgba(242, 200, 121, 0.5)');
+        g.addColorStop(1, 'rgba(242, 200, 121, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 3.2, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.fillStyle = CHAMBER.auMid;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // ---- Glass vial: metallic yellow → deep ruby red ----------------------
+    const glassT = Math.min(1, Math.max(0, (t - 0.7) / 0.3));
+    const [r0, g0, b0] = CHAMBER.glassStart;
+    const [r1, g1, b1] = CHAMBER.glassEnd;
+    const rr = Math.round(r0 + (r1 - r0) * glassT);
+    const gg = Math.round(g0 + (g1 - g0) * glassT);
+    const bb = Math.round(b0 + (b1 - b0) * glassT);
+    const vialW = unit * 0.2;
+    const vialH = unit * 0.42;
+    const vialTop = axisY - vialH / 2;
+    // Liquid
+    ctx.fillStyle = `rgb(${rr}, ${gg}, ${bb})`;
+    ctx.beginPath();
+    ctx.roundRect(vialX - vialW / 2, vialTop + vialH * 0.18, vialW, vialH * 0.82, 6);
+    ctx.fill();
+    // Suspended nanoparticles inside the vial once the cloud forms
+    if (cloudT > 0.02) {
+      ctx.globalAlpha = cloudT * 0.85;
+      for (const p of scatter(7, vialX, axisY + vialH * 0.12, vialW * 0.3)) {
+        ctx.fillStyle = 'rgba(30, 8, 12, 0.55)';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 1.6, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    // Glass outline + rim
+    ctx.strokeStyle = 'rgba(178, 167, 153, 0.65)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(vialX - vialW / 2, vialTop, vialW, vialH, 8);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(vialX - vialW / 2, vialTop + vialH * 0.18);
+    ctx.lineTo(vialX + vialW / 2, vialTop + vialH * 0.18);
+    ctx.stroke();
+
+    // ---- Captions (fixed positions) ----------------------------------------
+    label(`Solid gold · ${sizeLabel(frame.sizeNm)}`, 14, TOP_Y);
+    label(glassT >= 0.99 ? 'Deep ruby red' : glassT > 0.05 ? '…turning red' : 'Metallic yellow', vialX, H - 20, {
+      align: 'center',
+      color: glassT >= 0.99 ? '#E8A0A8' : CHAMBER.textDim,
+    });
+  }
+
+  /* ---- Mode: 'beam' (Beat 3 — Why Red?) ---------------------------------- */
+  function drawBeam(frame: BeamStageFrame): void {
+    const W = cssWidth;
+    const H = cssHeight;
+    const TOP_Y = 16;
+
+    const axisY = Math.round(H * 0.5);
+    const srcX = Math.round(W * 0.1);
+    const vialX = Math.round(W * 0.5);
+    const vialW = Math.min(W * 0.16, 90);
+    const vialH = Math.min(H * 0.52, 170);
+    const vialTop = axisY - vialH / 2;
+    const eyeX = Math.round(W * 0.88);
+
+    const stolen = absorbedBand(frame.lambdaT);
+    const shimmer = 0.85 + 0.15 * Math.sin(2 * Math.PI * VISUAL_HZ * frame.timeSec);
+
+    // ---- Daylight source ---------------------------------------------------
+    const srcGlow = ctx.createRadialGradient(srcX, axisY, 1, srcX, axisY, 26);
+    srcGlow.addColorStop(0, 'rgba(255, 252, 240, 0.9)');
+    srcGlow.addColorStop(1, 'rgba(255, 252, 240, 0)');
+    ctx.fillStyle = srcGlow;
+    ctx.beginPath();
+    ctx.arc(srcX, axisY, 26, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#FFF8E8';
+    ctx.beginPath();
+    ctx.arc(srcX, axisY, 7, 0, 2 * Math.PI);
+    ctx.fill();
+    label('Daylight', srcX, TOP_Y, { align: 'center' });
+
+    // ---- Vial with nanoparticles ------------------------------------------
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+    ctx.beginPath();
+    ctx.roundRect(vialX - vialW / 2, vialTop, vialW, vialH, 8);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(178, 167, 153, 0.65)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(vialX - vialW / 2, vialTop, vialW, vialH, 8);
+    ctx.stroke();
+    const metalMid = frame.metal === 'Au' ? CHAMBER.auMid : CHAMBER.agMid;
+    ctx.globalAlpha = 0.9;
+    for (const p of scatter(8, vialX, axisY, vialW * 0.28)) {
+      ctx.fillStyle = metalMid;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2.4, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // ---- Rays in, stolen band, rays out ------------------------------------
+    const n = BEAM_BANDS.length;
+    for (let i = 0; i < n; i++) {
+      const band = BEAM_BANDS[i];
+      const inY = vialTop + (vialH * (i + 0.5)) / n;
+      const isStolen = band === stolen;
+
+      // Incoming ray (source → vial), fan spread from the source.
+      rayGradient(srcX, axisY, vialX - vialW / 2, inY, band.color, shimmer, isStolen ? 0.35 : 0.85);
+      // Inside the vial: stolen rays fade out onto a glowing particle.
+      if (isStolen) {
+        const glowX = vialX;
+        const g = ctx.createRadialGradient(glowX, inY, 1, glowX, inY, 18);
+        g.addColorStop(0, band.color);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = 0.7 * shimmer;
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(glowX, inY, 18, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        label(`${band.short} stolen`, vialX, vialTop - 12, { align: 'center', color: band.color, bold: true });
+      } else {
+        rayGradient(vialX + vialW / 2, inY, eyeX - 16, axisY, band.color, shimmer, 0.85);
+      }
+    }
+
+    // ---- Transmitted colour + eye ------------------------------------------
+    const [tr, tg, tb] = frame.rgb;
+    const outGlow = ctx.createRadialGradient(eyeX - 26, axisY, 2, eyeX - 26, axisY, 30);
+    outGlow.addColorStop(0, `rgba(${tr}, ${tg}, ${tb}, ${0.85 * shimmer})`);
+    outGlow.addColorStop(1, `rgba(${tr}, ${tg}, ${tb}, 0)`);
+    ctx.fillStyle = outGlow;
+    ctx.beginPath();
+    ctx.arc(eyeX - 26, axisY, 30, 0, 2 * Math.PI);
+    ctx.fill();
+
+    // Simple eye: outline + pupil, facing the beam.
+    ctx.strokeStyle = CHAMBER.text;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(eyeX, axisY, 13, 8, 0, 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.fillStyle = `rgb(${tr}, ${tg}, ${tb})`;
+    ctx.beginPath();
+    ctx.arc(eyeX - 4, axisY, 3.4, 0, 2 * Math.PI);
+    ctx.fill();
+    label('you', eyeX, axisY + 22, { align: 'center', color: CHAMBER.textDim });
+    label(frame.transmittedName, eyeX - 26, axisY + 34, { align: 'center', color: `rgb(${tr}, ${tg}, ${tb})`, bold: true });
+
+    label(frame.metal === 'Au' ? 'Gold nanoparticles' : 'Silver nanoparticles', 14, H - 20);
+  }
+
+  function rayGradient(
+    x1: number, y1: number, x2: number, y2: number,
+    color: string, alpha: number, coreAlpha: number,
+  ): void {
+    const grad = ctx.createLinearGradient(x1, y1, x2, y2);
+    grad.addColorStop(0, color);
+    grad.addColorStop(1, color);
+    ctx.globalAlpha = alpha * coreAlpha;
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  function draw(frame: AnyStageFrame): void {
+    chamberBackground();
+    if (frame.mode === 'particle') drawParticle(frame);
+    else if (frame.mode === 'shrink') drawShrink(frame);
+    else drawBeam(frame);
+  }
+
   function handleResize(): void {
     measure();
     if (lastFrame && !disposed) draw(lastFrame);
@@ -354,7 +666,7 @@ export function createParticleStage(canvas: HTMLCanvasElement): ParticleStage {
   measure();
 
   return {
-    render(frame: StageFrame): void {
+    render(frame: AnyStageFrame): void {
       if (disposed) return;
       lastFrame = frame;
       draw(frame);
