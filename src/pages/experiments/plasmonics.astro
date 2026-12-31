@@ -1,5 +1,20 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { wavelengthToHex } from '../../labs/plasmonics/physics/lspr.ts';
+
+/**
+ * Accurate visible-spectrum track for the wavelength sliders: a rainbow
+ * across 380–750 nm with neutral, muted ends for the invisible UV/IR
+ * (invisible light is never faked as a colour). Slider range is 350–1100.
+ */
+const SPECTRUM_MIN = 350;
+const SPECTRUM_MAX = 1100;
+const spectrumStops: string[] = [];
+for (let wl = SPECTRUM_MIN; wl <= SPECTRUM_MAX; wl += 10) {
+  const pct = (((wl - SPECTRUM_MIN) / (SPECTRUM_MAX - SPECTRUM_MIN)) * 100).toFixed(2);
+  spectrumStops.push(`${wavelengthToHex(wl) ?? '#57534B'} ${pct}%`);
+}
+const spectrumTrack = `linear-gradient(90deg, ${spectrumStops.join(', ')})`;
 ---
 
 <BaseLayout
@@ -42,7 +57,104 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
     <!-- ============ PART 1 · LSPR ============ -->
     <section id="pl-panel-lspr" role="tabpanel" aria-label="Part 1: Ruby Gold (LSPR)">
-      <p class="pl-prompt">
+      <div class="story-bar">
+        <ol class="story-dots" aria-label="Story beats">
+          <li>
+            <button class="story-dot" data-story-beat="1" type="button">
+              <span class="story-dot-n" aria-hidden="true">1</span>The Paradox
+            </button>
+          </li>
+          <li>
+            <button class="story-dot" data-story-beat="2" type="button">
+              <span class="story-dot-n" aria-hidden="true">2</span>Find the Rhythm
+            </button>
+          </li>
+          <li>
+            <button class="story-dot" data-story-beat="3" type="button">
+              <span class="story-dot-n" aria-hidden="true">3</span>Why Red?
+            </button>
+          </li>
+          <li>
+            <button class="story-dot" data-story-beat="4" type="button">
+              <span class="story-dot-n" aria-hidden="true">4</span>Out of Sight
+            </button>
+          </li>
+        </ol>
+        <button id="pl-story-skip" class="btn story-skip" type="button">Skip to full lab</button>
+      </div>
+
+      <div id="pl-story" class="story">
+        <div class="story-beat" data-story-beat="1">
+          <h2 class="story-headline">This ruby glass is pure gold.</h2>
+          <p class="story-subline">No red dye. Just gold. Shrink it to see.</p>
+          <div class="story-ctl">
+            <div class="ctl-label">
+              <label for="pl-story-shrink">Shrink the gold</label>
+              <output id="pl-story-shrink-out" class="story-readout" for="pl-story-shrink">1 cm</output>
+            </div>
+            <input id="pl-story-shrink" type="range" min="0" max="1000" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="story-beat" data-story-beat="2" hidden>
+          <h2 class="story-headline">Shine light at a single gold speck.</h2>
+          <p class="story-subline">One colour makes its electrons go wild. Find it.</p>
+          <div class="story-ctl">
+            <div class="ctl-label">
+              <label for="pl-story-wavelength">Light colour</label>
+              <output id="pl-story-wavelength-out" class="pl-band-pill" for="pl-story-wavelength"></output>
+            </div>
+            <input
+              id="pl-story-wavelength"
+              class="pl-range-spectrum"
+              type="range"
+              min="350"
+              max="1100"
+              step="1"
+              value="650"
+              style={`--spectrum-track: ${spectrumTrack}`}
+            />
+            <div class="story-ctl-row">
+              <button id="pl-story-sweep" class="btn" type="button" aria-pressed="false">Sweep</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="story-beat" data-story-beat="3" hidden>
+          <h2 class="story-headline">Daylight is every colour mixed together.</h2>
+          <p class="story-subline">Gold steals the green. Only red makes it to your eye.</p>
+          <div class="story-ctl">
+            <div class="ctl-label"><span>Now swap in silver.</span></div>
+            <div class="pl-seg" role="group" aria-label="Metal">
+              <button class="pl-seg-btn" type="button" data-story-metal="Au" aria-pressed="true">
+                Gold (Au)
+              </button>
+              <button class="pl-seg-btn" type="button" data-story-metal="Ag" aria-pressed="false">
+                Silver (Ag)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="story-beat" data-story-beat="4" hidden>
+          <h2 class="story-headline">Stretch the gold ball into a microscopic Tic-Tac.</h2>
+          <p class="story-subline">Push its sweet spot right past visible red.</p>
+          <div class="story-ctl">
+            <div class="ctl-label">
+              <label for="pl-story-shape">Shape</label>
+              <output id="pl-story-shape-out" class="ctl-value" for="pl-story-shape">Sphere</output>
+            </div>
+            <input id="pl-story-shape" type="range" min="1" max="3.4" step="0.05" value="1" />
+          </div>
+        </div>
+      </div>
+
+      <div id="pl-story-reaction" class="story-reaction" hidden>
+        <p id="pl-story-reaction-text" class="story-reaction-text"></p>
+        <div id="pl-story-reaction-actions" class="story-reaction-actions"></div>
+      </div>
+
+      <p id="pl-prompt" class="pl-prompt">
         <strong>Try this:</strong> drag the light toward green and watch the
         gold electrons swing.
       </p>
@@ -74,7 +186,16 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
               <label for="pl-wavelength">Light colour</label>
               <output id="pl-wavelength-out" class="pl-band-pill" for="pl-wavelength"></output>
             </div>
-            <input id="pl-wavelength" type="range" min="350" max="1100" step="1" value="650" />
+            <input
+              id="pl-wavelength"
+              class="pl-range-spectrum"
+              type="range"
+              min="350"
+              max="1100"
+              step="1"
+              value="650"
+              style={`--spectrum-track: ${spectrumTrack}`}
+            />
             <div class="ctl-row">
               <label class="sr-only" for="pl-wavelength-num">Light wavelength in nanometres</label>
               <input id="pl-wavelength-num" type="number" min="350" max="1100" step="1" value="650" />
@@ -264,6 +385,17 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     stroke-width: 1.5;
   }
   .pl-peak-marker { fill: var(--accent); }
+  .pl-marker-line {
+    stroke: var(--accent);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 4;
+    opacity: 0.85;
+  }
+  .pl-marker-label {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    fill: var(--accent);
+  }
 </style>
 
 <style>
@@ -628,6 +760,204 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
     border: 0;
+  }
+
+  /* ================= Story mode (neal.fun-style guided hook) ================ */
+
+  .story-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px 14px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .story-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .story-dot {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 13px 5px 6px;
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  .story-dot-n {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-faint);
+  }
+  .story-dot:hover:not(:disabled) {
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+  .story-dot.is-current {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+  .story-dot.is-current .story-dot-n {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+  }
+  .story-dot.is-done .story-dot-n {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .story-dot:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .story-skip {
+    font-size: 0.82rem;
+    padding: 6px 12px;
+  }
+
+  .story {
+    margin-bottom: 18px;
+  }
+  .story-headline {
+    font-family: var(--font-display);
+    font-size: clamp(1.45rem, 3.4vw, 2.15rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--text);
+    margin: 6px 0 8px;
+    max-width: 22ch;
+  }
+  .story-subline {
+    margin: 0;
+    font-size: 1.02rem;
+    color: var(--text-muted);
+    max-width: 46ch;
+  }
+  .story-ctl {
+    margin-top: 20px;
+    max-width: 560px;
+  }
+  .story-ctl .ctl-label {
+    margin-bottom: 8px;
+  }
+  .story-readout {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .story-ctl-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .story-ctl input[type='range'] {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+
+  .story-reaction {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px 18px;
+    flex-wrap: wrap;
+    margin: 4px 0 18px;
+    padding: 14px 18px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-md);
+  }
+  .story-reaction-text {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    font-weight: 600;
+    color: var(--text);
+    max-width: 52ch;
+  }
+  .story-reaction-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* Visible-spectrum slider track: rainbow 380–750 nm, muted UV/IR ends.
+     The gradient itself is computed in the frontmatter from the same
+     wavelength→colour approximation the physics module uses. */
+  .pl-range-spectrum {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 24px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .pl-range-spectrum::-webkit-slider-runnable-track {
+    height: 12px;
+    border-radius: 6px;
+    background: var(--spectrum-track, var(--bg));
+    border: 1px solid var(--border);
+  }
+  .pl-range-spectrum::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -3px;
+    border-radius: 50%;
+    background: var(--bg-elevated);
+    border: 2px solid var(--text);
+    cursor: grab;
+  }
+  .pl-range-spectrum::-moz-range-track {
+    height: 12px;
+    border-radius: 6px;
+    background: var(--spectrum-track, var(--bg));
+    border: 1px solid var(--border);
+  }
+  .pl-range-spectrum::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--bg-elevated);
+    border: 2px solid var(--text);
+    cursor: grab;
+  }
+  .pl-range-spectrum:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 8px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .story-reaction,
+    .story-dot,
+    .story-beat {
+      animation: none;
+      transition: none;
+    }
   }
 </style>
 

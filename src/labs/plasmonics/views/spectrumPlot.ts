@@ -28,6 +28,8 @@ export interface SpectrumPlotData {
   probeNm: number;
   showPeaks: boolean;
   peaks: { lambdaT: number; widthT: number; lambdaL: number | null; widthL: number } | null;
+  /** Optional fixed reference marker (e.g. Beat 4's 830 nm HAMR laser). */
+  marker?: { nm: number; label: string } | null;
   /** Accessible one-line summary of the current measurement. */
   ariaSummary: string;
 }
@@ -71,12 +73,13 @@ export function createSpectrumPlot(options: SpectrumPlotOptions): SpectrumPlot {
   const gPinned = svgEl('path', { class: 'pl-curve-pinned', fill: 'none' });
   const gCurve = svgEl('path', { class: 'pl-curve', fill: 'none' });
   const gPeaks = svgEl('g', { class: 'pl-peaks' });
+  const gMarker = svgEl('g', { class: 'pl-marker' });
   const gCursor = svgEl('g', { class: 'pl-cursor' });
   const cursorLine = svgEl('line', { class: 'pl-cursor-line' });
   const cursorDot = svgEl('circle', { class: 'pl-cursor-dot', r: 4 });
   const cursorLabel = svgEl('text', { class: 'pl-cursor-label' });
   gCursor.append(cursorLine, cursorDot, cursorLabel);
-  svg.append(gBands, gGrid, gPinned, gCurve, gPeaks, gCursor);
+  svg.append(gBands, gGrid, gPinned, gCurve, gPeaks, gMarker, gCursor);
   container.appendChild(svg);
 
   function xScale(nm: number): number {
@@ -174,6 +177,25 @@ export function createSpectrumPlot(options: SpectrumPlotOptions): SpectrumPlot {
     }
   }
 
+  function updateMarker(data: SpectrumPlotData): void {
+    gMarker.replaceChildren();
+    const marker = data.marker;
+    if (!marker) return;
+    const x = xScale(marker.nm);
+    if (x < margin.left || x > width - margin.right) return;
+    gMarker.appendChild(
+      svgEl('line', { class: 'pl-marker-line', x1: x, y1: margin.top, x2: x, y2: height - margin.bottom }),
+    );
+    const t = svgEl('text', {
+      class: 'pl-marker-label',
+      x: Math.min(width - margin.right - 4, x + 4),
+      y: margin.top + 24,
+      'text-anchor': x > width * 0.75 ? 'end' : 'start',
+    });
+    t.textContent = marker.label;
+    gMarker.appendChild(t);
+  }
+
   function updateCursor(data: SpectrumPlotData): void {
     const x = xScale(data.probeNm);
     const v = Math.min(PLOT_Y_MAX, Math.max(0, data.extinctionAt(data.probeNm)));
@@ -195,6 +217,7 @@ export function createSpectrumPlot(options: SpectrumPlotOptions): SpectrumPlot {
     rebuildStatic();
     rebuildCurve(lastData);
     updatePeaks(lastData);
+    updateMarker(lastData);
     updateCursor(lastData);
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     svg.setAttribute('width', String(width));
@@ -249,6 +272,7 @@ export function createSpectrumPlot(options: SpectrumPlotOptions): SpectrumPlot {
       }
       if (data.sampleSignature !== curveSignature) rebuildCurve(data);
       updatePeaks(data);
+      updateMarker(data);
       updateCursor(data);
       svg.setAttribute('aria-label', data.ariaSummary);
     },
