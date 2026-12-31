@@ -20,6 +20,11 @@ import {
   type LsprSample,
 } from '../../src/labs/plasmonics/physics/lspr.ts';
 import { createStore, DEFAULT_STATE } from '../../src/labs/plasmonics/state/store.ts';
+import {
+  capsulePoints,
+  diameterScale,
+  particleRadii,
+} from '../../src/labs/plasmonics/views/particleStage.ts';
 
 const GOLD_WATER: LsprSample = { metal: 'Au', dia: 24, ar: 1.0, ri: 1.33 };
 const SILVER_WATER: LsprSample = { metal: 'Ag', dia: 20, ar: 1.0, ri: 1.33 };
@@ -181,16 +186,92 @@ test('computeLSPR: peak wavelengths land where the scenarios claim', () => {
  * Interpretation text
  * ------------------------------------------------------------------------ */
 
-test('interpretProbe: returns a non-empty honest sentence for every region', () => {
+test('interpretProbe: punchy plain-English sentences, no lecture', () => {
   const spectrum = computeLSPR(GOLD_WATER);
-  for (const wl of [350, 520, 650, 1100]) {
+  for (const wl of [350, 520, 650, 900, 1100]) {
     const sentence = interpretProbe(spectrum, wl);
     assert.ok(sentence.length > 20, `expected a real sentence at ${wl} nm`);
-    assert.ok(sentence.includes('nm'), `expected wavelength mention at ${wl} nm`);
+    assert.ok(
+      sentence.split(/\s+/).length <= 30,
+      `sentence at ${wl} nm should stay short: "${sentence}"`,
+    );
+    // Lecturer vocabulary must not leak into the Explorer sentence.
+    assert.doesNotMatch(sentence, /transverse|longitudinal|FWHM|phase lag|Lorentzian|extinction|resonance/i);
   }
-  // Invisible light must be called out as invisible.
-  assert.match(interpretProbe(spectrum, 1100), /invisible/i);
-  assert.match(interpretProbe(spectrum, 350), /invisible/i);
+});
+
+test('interpretProbe: a direct hit is celebrated; a miss explains the look', () => {
+  const spectrum = computeLSPR(GOLD_WATER);
+  const hit = interpretProbe(spectrum, Math.round(spectrum.lambdaT));
+  assert.match(hit, /direct hit/i);
+  const miss = interpretProbe(spectrum, 1100);
+  assert.match(miss, /invisible/i);
+});
+
+/* --------------------------------------------------------------------------
+ * Stage geometry helpers (smooth capsule nanorod, diameter scaling)
+ * ------------------------------------------------------------------------ */
+
+test('diameterScale: maps 10–120 nm to 0.60×–1.35× and clamps', () => {
+  assert.ok(Math.abs(diameterScale(10) - 0.6) < 1e-9);
+  assert.ok(Math.abs(diameterScale(120) - 1.35) < 1e-9);
+  assert.ok(diameterScale(-50) >= 0.6);
+  assert.ok(diameterScale(9999) <= 1.35);
+  // Monotonically growing
+  assert.ok(diameterScale(24) < diameterScale(60));
+});
+
+test('particleRadii: ar = 1 is a perfect circle; stretching is smooth and monotonic', () => {
+  const baseR = 50;
+  const sphere = particleRadii(1.0, 24, baseR);
+  assert.equal(sphere.rx, sphere.ry, 'a sphere must be a perfect circle');
+
+  let prevRx = -Infinity;
+  let prevRy = Infinity;
+  for (let ar = 1.0; ar <= 3.4 + 1e-9; ar += 0.05) {
+    const { rx, ry } = particleRadii(ar, 24, baseR);
+    assert.ok(rx >= prevRx - 1e-9, 'rx must grow monotonically with ar');
+    assert.ok(ry <= prevRy + 1e-9, 'ry must thin monotonically with ar');
+    assert.ok(Math.abs(rx / ry - ar) < 1e-9, 'capsule stays parallel-sided: rx = ry·ar');
+    prevRx = rx;
+    prevRy = ry;
+  }
+  // No jump between consecutive slider ticks (step 0.05):
+  const a = particleRadii(2.0, 24, baseR);
+  const b = particleRadii(2.05, 24, baseR);
+  assert.ok(Math.abs(b.rx - a.rx) < baseR * 0.05, 'geometry must change smoothly, never jump');
+});
+
+test('particleRadii: larger diameter draws a clearly larger particle', () => {
+  const small = particleRadii(1.0, 10, 50);
+  const large = particleRadii(1.0, 120, 50);
+  assert.ok(large.ry > small.ry * 2);
+});
+
+test('capsulePoints: circle case sits exactly on the circle', () => {
+  const pts = capsulePoints(16, 40, 40, 100, 60);
+  for (const p of pts) {
+    const d = Math.hypot(p.x - 100, p.y - 60);
+    assert.ok(Math.abs(d - 40) < 1e-9, `point off circle: ${d}`);
+  }
+});
+
+test('capsulePoints: capsule points stay inside the stadium outline and spread evenly', () => {
+  const rx = 90;
+  const ry = 30;
+  const pts = capsulePoints(14, rx, ry, 100, 60);
+  for (const p of pts) {
+    assert.ok(Math.abs(p.x - 100) <= rx + 1e-9, 'x within capsule width');
+    assert.ok(Math.abs(p.y - 60) <= ry + 1e-9, 'y within capsule height');
+  }
+  // Arc-length spacing: consecutive points along the outline are close.
+  let minGap = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i];
+    const q = pts[(i + 1) % pts.length];
+    minGap = Math.min(minGap, Math.hypot(p.x - q.x, p.y - q.y));
+  }
+  assert.ok(minGap > 3, `electrons should not clump, min gap was ${minGap}`);
 });
 
 /* --------------------------------------------------------------------------

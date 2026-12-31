@@ -59,27 +59,27 @@ interface Scenario {
 const SCENARIOS: Scenario[] = [
   {
     id: 'ruby',
-    label: 'Ruby Glass (Gold in water)',
+    label: 'Ruby gold (water)',
     patch: { metal: 'Au', ar: 1.0, ri: 1.33, diaNm: 24, wavelengthNm: 650 },
-    announce: 'Scenario: gold spheres in water, probed with red light.',
+    announce: 'Gold in water, red light.',
   },
   {
     id: 'silver',
-    label: 'Yellow Silver Sol',
+    label: 'Yellow silver (water)',
     patch: { metal: 'Ag', ar: 1.0, ri: 1.33, diaNm: 20, wavelengthNm: 650 },
-    announce: 'Scenario: silver spheres in water — compare where its resonance sits.',
+    announce: 'Silver in water — see where its sweet spot sits.',
   },
   {
     id: 'rod',
-    label: 'Near-IR Gold Nanorod',
+    label: 'Gold nanorod (infrared)',
     patch: { metal: 'Au', ar: 3.1, ri: 1.33, diaNm: 40, wavelengthNm: 650 },
-    announce: 'Scenario: gold nanorod — a second, near-infrared resonance appears.',
+    announce: 'A gold rod — a second sweet spot appears in the infrared.',
   },
   {
     id: 'hamr',
-    label: '830 nm HAMR Antenna',
+    label: 'Hard-drive antenna (830 nm)',
     patch: { metal: 'Au', ar: 3.14, ri: 1.33, diaNm: 40, wavelengthNm: 830 },
-    announce: 'Scenario: a rod tuned near 830 nm — the wavelength HAMR hard drives use.',
+    announce: 'A rod tuned to 830 nm — the light hard drives write with.',
   },
 ];
 
@@ -127,6 +127,7 @@ function init(): void {
   let simTime = 0;
   let lastTick = performance.now();
   let dirty = true;
+  let lastPinnedLabel = '';
 
   const plot = createSpectrumPlot({
     container: plotContainer,
@@ -182,6 +183,7 @@ function init(): void {
       timeSec: reducedMotion.matches ? 0 : simTime,
       isRod: result.isRod,
       ar: state.ar,
+      diaNm: state.diaNm,
       metal: state.metal,
       polarisationDeg: state.polarisationDeg,
       vialRgb: result.rgb,
@@ -193,8 +195,8 @@ function init(): void {
     if (wavelengthSlider.value !== String(wlRounded)) wavelengthSlider.value = String(wlRounded);
     if (document.activeElement !== wavelengthNum) wavelengthNum.value = String(wlRounded);
     const invisible = region !== 'visible';
-    wavelengthOut.textContent =
-      `${wlRounded} nm · ${band}${invisible ? ' (invisible)' : ''}`;
+    // Colour-band pill only — the nm value lives in the number input, no duplicates.
+    wavelengthOut.textContent = `${band}${invisible ? ' · invisible' : ''}`;
     wavelengthOut.dataset.region = region;
 
     if (shapeSlider.value !== String(state.ar)) shapeSlider.value = String(state.ar);
@@ -225,18 +227,21 @@ function init(): void {
     roAmp.textContent = `${Math.round(Math.min(1, response.amplitude) * 100)}%`;
     roPhase.textContent = `${Math.round((response.phaseLag * 180) / Math.PI)}°`;
 
-    // Pin button + delta
+    // Pin button + delta (announced once per pin, not every frame)
     if (pinned) {
-      pinBtn.textContent = 'Clear pin';
-      const delta = Math.round(result.lambdaT - pinnedResult!.lambdaT);
-      announce(
-        `Reference pinned: ${pinned.label}. Current peak ${Math.round(result.lambdaT)} nm ` +
-        `vs pinned ${Math.round(pinnedResult!.lambdaT)} nm (${delta >= 0 ? '+' : ''}${delta} nm).`,
-      );
+      pinBtn.textContent = 'Remove saved';
+      if (pinned.label !== lastPinnedLabel && pinnedResult) {
+        const delta = Math.round(result.lambdaT - pinnedResult.lambdaT);
+        announce(
+          `Comparing with ${pinned.label}: this one peaks ${delta >= 0 ? '+' : ''}${delta} nm from the saved sample.`,
+        );
+        lastPinnedLabel = pinned.label;
+      }
     } else {
-      pinBtn.textContent = 'Pin reference';
+      pinBtn.textContent = 'Save to compare';
+      lastPinnedLabel = '';
     }
-    peaksBtn.textContent = revealPeaks ? 'Hide peaks' : 'Reveal peaks';
+    peaksBtn.textContent = revealPeaks ? 'Hide peak' : 'Show peak';
     peaksBtn.setAttribute('aria-pressed', String(revealPeaks));
     pauseBtn.textContent = state.paused ? 'Play' : 'Pause';
     pauseBtn.setAttribute('aria-pressed', String(state.paused));
@@ -261,7 +266,7 @@ function init(): void {
     if (sweeping && store.get().wavelengthNm >= WAVELENGTH_MAX - 1) {
       store.set({ wavelengthNm: WAVELENGTH_MIN });
     }
-    announce(sweeping ? 'Sweeping the probe from 350 to 1100 nanometres.' : 'Sweep stopped.');
+    announce(sweeping ? 'Sweeping through the colours…' : 'Sweep stopped.');
     dirty = true;
   });
 
@@ -281,7 +286,7 @@ function init(): void {
   pinBtn.addEventListener('click', () => {
     if (store.getPinned()) {
       store.clearPin();
-      announce('Reference cleared.');
+      announce('Saved reference removed.');
     } else {
       const state = store.get();
       const shape = state.ar <= 1.05 ? 'sphere' : 'nanorod';
@@ -289,7 +294,7 @@ function init(): void {
       const ref = store.pin(
         `${state.metal === 'Au' ? 'Gold' : 'Silver'} ${shape} in ${medium}`,
       );
-      announce(`Reference pinned: ${ref.label}. Change metal, shape or medium to compare.`);
+      announce(`Saved: ${ref.label}. Now change the metal, shape or liquid to compare.`);
     }
   });
 
@@ -306,7 +311,7 @@ function init(): void {
     sweeping = false;
     revealPeaks = false;
     store.reset();
-    announce('Experiment reset to the default gold sphere in water.');
+    announce('Back to the start: a gold sphere in water.');
   });
 
   advancedToggle.addEventListener('click', () => {

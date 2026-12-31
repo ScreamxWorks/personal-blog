@@ -342,8 +342,10 @@ export function peakWavelength(
    ========================================================================== */
 
 /**
- * One-sentence, honest description of what the electrons are doing at the
- * current probe wavelength. Pure — the UI just prints it.
+ * One or two short, punchy sentences about what just happened at the probe
+ * wavelength — plain English, no lecture. Technical terms (transverse,
+ * longitudinal, FWHM, phase lag) live strictly in the Advanced panel; this
+ * is what the Explorer prints under the plot. Pure — the UI just prints it.
  */
 export function interpretProbe(
   result: LsprResult,
@@ -351,33 +353,35 @@ export function interpretProbe(
 ): string {
   const region = spectralRegion(wavelengthNm);
   const band = bandName(wavelengthNm);
-  const invisible = region !== 'visible';
+  const metal = result.metal === 'Au' ? 'gold' : 'silver';
+  const particle = result.isRod ? `${metal} rod` : `${metal} particle`;
   const lambda0 = result.lambdaL !== null &&
     Math.abs(wavelengthNm - result.lambdaL) < Math.abs(wavelengthNm - result.lambdaT)
     ? result.lambdaL
     : result.lambdaT;
   const width = lambda0 === result.lambdaL ? result.widthL : result.widthT;
   const distance = Math.abs(wavelengthNm - lambda0);
-  const vialName = describeVialColor(result.rgb).toLowerCase();
-  const metalName = result.metal === 'Au' ? 'gold' : 'silver';
-  const particle = result.isRod ? `${metalName} nanorod` : `${metalName} particle`;
+  const hit = distance <= width * 0.75;
+  const near = !hit && distance <= width * 2.5;
 
-  const proximity =
-    distance <= width * 0.75 ? 'resonating strongly'
-    : distance <= width * 2.5 ? 'responding noticeably'
-    : 'barely responding';
-
-  const lightDesc = invisible
-    ? `${wavelengthNm.toFixed(0)} nm ${band} light (invisible to your eyes)`
-    : `${wavelengthNm.toFixed(0)} nm ${band.toLowerCase()} light`;
-
-  let sentence: string;
-  if (distance <= width * 0.75) {
-    sentence = `At ${lightDesc}, the electrons are ${proximity} — this is close to the ~${lambda0.toFixed(0)} nm resonance, so that colour is strongly removed from the light and the liquid looks ${vialName}.`;
-  } else if (distance <= width * 2.5) {
-    sentence = `At ${lightDesc}, the electrons are ${proximity}, but the resonance sits at ~${lambda0.toFixed(0)} nm — nudge the wavelength ${lambda0 > wavelengthNm ? 'down' : 'up'} to find it.`;
-  } else {
-    sentence = `At ${lightDesc}, the electrons ${proximity}; the ${particle}'s resonance is far away at ~${lambda0.toFixed(0)} nm. The liquid still looks ${vialName} because the resonant colour is what gets absorbed.`;
+  if (region !== 'visible') {
+    if (hit) {
+      return `That ${Math.round(wavelengthNm)} nm light is invisible — but it lands right on ${particle}'s sweet spot, and the electrons swing hard.`;
+    }
+    return `That ${Math.round(wavelengthNm)} nm light is invisible to your eyes, and the electrons barely feel it.`;
   }
-  return sentence;
+
+  const colour = band.toLowerCase();
+  if (hit) {
+    return `Direct hit! ${capitalise(colour)} light matches ${particle}'s rhythm, so the electrons swing hard and soak up the ${colour}.`;
+  }
+  if (near) {
+    return `Almost! ${capitalise(colour)} light is close to ${particle}'s sweet spot near ${Math.round(lambda0)} nm — nudge the slider to land it.`;
+  }
+  const vialName = describeVialColor(result.rgb).toLowerCase();
+  return `${capitalise(colour)} light misses ${particle}'s sweet spot — the electrons barely move, so it passes straight through and the liquid looks ${vialName}.`;
+}
+
+function capitalise(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1);
 }
